@@ -7,29 +7,37 @@
       "stateVersion": 1,
       "capabilityVersion": 2,
       "title": "家具场景工坊",
-      "description": "选择柜类与材质色系，自动拼装场景图像提示词，无需模型调用；把提示词连到生图卡，可交给任意图像模型出图。",
+      "description": "选择任务模式、柜类与材质表现，自动拼装场景图像提示词，无需模型调用；把提示词连到生图卡，可交给任意图像模型出图。",
       "category": "家具产品展示",
       "semanticRoles": ["transform", "data"],
-      "defaultSize": { "width": 260, "height": 210 },
+      "defaultSize": { "width": 420, "height": 360 },
       "inputs": [],
       "outputs": [
-        { "id": "prompt", "title": "场景图像提示词", "type": "text" }
+        { "id": "prompt", "title": "\u200b", "type": "text" }
       ],
       "parameters": {
         "type": "object",
         "properties": {
+          "task-mode": {
+            "type": "string",
+            "title": "任务模式",
+            "description": "新场景洗图：一张产品图生成全新场景（默认）。同一产品换场景：主动换一套不同的空间。同场景换产品：先把场景图、再把产品图接入生图卡图片端口，此模式下柜类与材质表现不生效。",
+            "enum": ["new-scene", "rescene", "replace-product"],
+            "enumNames": ["新场景洗图", "同一产品换场景", "同场景换产品"],
+            "default": "new-scene"
+          },
           "cabinet-type": {
             "type": "string",
             "title": "柜类",
-            "description": "选择要加背景的柜子类型。",
-            "enum": ["shoe-cabinet", "side-cabinet", "dining-sideboard", "chest-of-drawers", "vanity", "divider-cabinet", "entry-cabinet", "side-table"],
-            "enumNames": ["鞋柜", "边柜/玄关柜", "餐边柜", "斗柜", "妆台", "隔厅柜", "门厅柜", "边几"],
+            "description": "选择要加背景的柜子类型；同场景换产品模式下不使用。",
+            "enum": ["shoe-cabinet", "side-cabinet", "dining-sideboard", "chest-of-drawers", "vanity", "divider-cabinet", "entry-cabinet", "side-table", "coat-rack"],
+            "enumNames": ["鞋柜", "边柜/玄关柜", "餐边柜", "斗柜", "妆台", "隔厅柜", "门厅柜", "边几", "衣帽架"],
             "default": "shoe-cabinet"
           },
           "material-style": {
             "type": "string",
-            "title": "材质色系",
-            "description": "选择柜体的材质与色系。",
+            "title": "材质表现",
+            "description": "选择材质表现与环境色系，只影响光线、曝光与环境配色，不改变产品的真实材质与颜色（以产品参考图为准）；同场景换产品模式下不使用。",
             "enum": ["bright-white", "natural-wood", "wood-two-tone", "dark-modern"],
             "enumNames": ["浅色系", "板木", "板木套色", "深色现代"],
             "default": "bright-white"

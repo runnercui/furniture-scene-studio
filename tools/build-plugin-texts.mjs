@@ -1,7 +1,7 @@
-// 把骨架 + 4 材质片段 + 8 柜类片段内联进插件 index.html 的标记块。
+// 把任务片段、骨架、模式C提示词、4 材质片段、9 柜类片段内联进插件 index.html 的标记块。
 // 目的：app-bridge 节点运行时纯查表拼装，不读文件、不走网络、不调用模型。
 // 同目录相对路径脚本在 opaque origin iframe 里未经实测，所以直接内联，最稳。
-// 用法：node tools/build-plugin-texts.mjs
+// 用法：node tools/build-plugin-texts.mjs（须先跑 tools/build-prompts.mjs，校验依赖同一套正文）
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,10 +23,15 @@ function payload(file) {
   return body.trim().replace(/\*\*/g, '');
 }
 
-const skeleton = payload('skeleton.md');
-if (!skeleton.includes(SLOT)) throw new Error(`skeleton.md 缺少 ${SLOT}`);
-// 内联的是去掉占位符标记的骨架；拼装时把材质+柜类插到骨架末尾。
-const skeletonBody = skeleton.replace(SLOT, '').trimEnd();
+const SKELETON = payload('skeleton.md');
+if (!SKELETON.includes(SLOT)) throw new Error(`skeleton.md 缺少 ${SLOT}`);
+if (SKELETON.split(SLOT).length !== 2) throw new Error(`skeleton.md 里 ${SLOT} 只能出现一次`);
+
+const TASKS = {
+  'new-scene': payload('task-new-scene.md'),
+  rescene: payload('task-rescene.md'),
+};
+const REPLACE_PRODUCT = payload('reuse-scene.md');
 
 const MATERIALS = {
   'bright-white': payload('style-bright-white.md'),
@@ -43,14 +48,28 @@ const CABINETS = {
   'divider-cabinet': payload('cabinet-divider-cabinet.md'),
   'entry-cabinet': payload('cabinet-entry-cabinet.md'),
   'side-table': payload('cabinet-side-table.md'),
+  'coat-rack': payload('cabinet-coat-rack.md'),
 };
 
+// 与 canvas.nodes.json 的枚举保持一致，防止 schema 与内联文本脱节
+const MANIFEST = JSON.parse(readFileSync(join(root, 'dist', 'dxos-plugin', 'furniture-scene-composer', 'canvas.nodes.json'), 'utf8'));
+const props = MANIFEST.nodes[0].parameters.properties;
+const sameKeys = (actual, declared) => actual.length === declared.length && declared.every((k) => actual.includes(k));
+if (!sameKeys(Object.keys(TASKS), props['task-mode'].enum.filter((v) => v !== 'replace-product'))) {
+  throw new Error('TASKS 与 manifest task-mode 枚举不一致');
+}
+if (!sameKeys(Object.keys(MATERIALS), props['material-style'].enum)) {
+  throw new Error('MATERIALS 与 manifest material-style 枚举不一致');
+}
+if (!sameKeys(Object.keys(CABINETS), props['cabinet-type'].enum)) {
+  throw new Error('CABINETS 与 manifest cabinet-type 枚举不一致');
+}
+
 // 用 JSON 序列化保证 JS 字符串字面量安全（换行、引号、反斜杠都转义）。
+const values = { TASKS, REPLACE_PRODUCT, SKELETON, MATERIALS, CABINETS };
 const bundle = [
   START,
-  `const SKELETON = ${JSON.stringify(skeletonBody)};`,
-  `const MATERIALS = ${JSON.stringify(MATERIALS)};`,
-  `const CABINETS = ${JSON.stringify(CABINETS)};`,
+  ...Object.entries(values).map(([name, value]) => `const ${name} = ${JSON.stringify(value)};`),
   END,
 ].join('\n');
 
@@ -61,10 +80,20 @@ if (s < 0 || e < 0 || e < s) {
   throw new Error(`index.html 缺少成对的 ${START} / ${END} 标记块`);
 }
 const next = html.slice(0, s) + bundle + html.slice(e + END.length);
+
+// 回读校验：内联块里每个正文都与 prompts/ 当前正文一致
+for (const [name, value] of Object.entries(values)) {
+  const literal = JSON.stringify(value);
+  if (!next.includes(`const ${name} = ${literal};`)) {
+    throw new Error(`内联回读校验失败：${name} 与 prompts/ 正文不一致`);
+  }
+}
+
 writeFileSync(htmlPath, next, 'utf8');
 
-const total = skeletonBody.length + Object.values(MATERIALS).reduce((a, b) => a + b.length, 0)
-  + Object.values(CABINETS).reduce((a, b) => a + b.length, 0);
+const chars = (obj) => Object.values(obj).reduce((a, b) => a + b.length, 0);
+const total = chars(TASKS) + REPLACE_PRODUCT.length + SKELETON.length + chars(MATERIALS) + chars(CABINETS);
 console.log(`内联完成: ${htmlPath}`);
-console.log(`  骨架 ${skeletonBody.length} + ${Object.keys(MATERIALS).length} 材质 + ${Object.keys(CABINETS).length} 柜类 = ${total} 字符`);
+console.log(`  骨架 ${SKELETON.length} + 模式A ${TASKS['new-scene'].length} + 模式B ${TASKS.rescene.length} + 模式C ${REPLACE_PRODUCT.length}`);
+console.log(`  + ${Object.keys(MATERIALS).length} 材质 ${chars(MATERIALS)} + ${Object.keys(CABINETS).length} 柜类 ${chars(CABINETS)} = ${total} 字符`);
 console.log('  重跑本脚本是幂等的：只替换标记块之间的内容。');

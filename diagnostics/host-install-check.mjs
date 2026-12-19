@@ -19,7 +19,7 @@
 // automatically). Node 24.15 was used to produce the recorded results.
 
 import { spawnSync } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join, resolve } from 'node:path';
 import { register } from 'node:module';
@@ -38,8 +38,22 @@ if (!process.execArgv.includes(NEEDED_FLAG)) {
   process.exit(child.status ?? 1);
 }
 
+function findDxosRoot() {
+  if (process.env.DXOS_ROOT) return process.env.DXOS_ROOT;
+  const roots = ['D:\\Program Files\\DXOS'];
+  try {
+    for (const entry of readdirSync('D:\\Program Files')) {
+      if (/^DXOS/i.test(entry)) roots.push(join('D:\\Program Files', entry));
+    }
+  } catch { /* 目录不可读时只试默认路径 */ }
+  for (const candidate of roots) {
+    if (existsSync(join(candidate, '.dx-runtime', '.active-runtime'))) return candidate;
+  }
+  throw new Error(`找不到 DX OS 运行时指针：已尝试 ${roots.join(', ')}；可用 DXOS_ROOT 指定 DX OS 根目录`);
+}
+
 function findUnpackedRoot() {
-  const dxosRoot = process.env.DXOS_ROOT || 'D:\\Program Files\\DXOS';
+  const dxosRoot = findDxosRoot();
   const pointers = join(dxosRoot, '.dx-runtime', '.active-runtime');
   if (!existsSync(pointers)) throw new Error(`找不到 DX OS 运行时指针：${pointers}`);
   const active = readFileSync(pointers, 'utf8').trim();
@@ -110,7 +124,7 @@ if (skillFlag !== -1) {
   const zips = args.length
     ? args
     : [
-      join(repo, 'dist', 'furniture-scene-composer-plugin-0.2.3.zip'),
+      join(repo, 'dist', 'furniture-scene-composer-plugin-0.3.6.zip'),
     ];
 
   console.log(`host runtime: ${unpacked}\n`);
