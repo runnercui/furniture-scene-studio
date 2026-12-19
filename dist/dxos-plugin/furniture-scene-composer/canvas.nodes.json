@@ -1,0 +1,51 @@
+{
+  "format": "dx-canvas-nodes/v2",
+  "nodes": [
+    {
+      "type": "furniture-scene-composer.prompt-composer",
+      "version": 1,
+      "stateVersion": 1,
+      "capabilityVersion": 2,
+      "title": "家具场景工坊",
+      "description": "选择柜类与材质色系，自动拼装场景图像提示词，无需模型调用；把提示词连到生图卡，可交给任意图像模型出图。",
+      "category": "家具产品展示",
+      "semanticRoles": ["transform", "data"],
+      "defaultSize": { "width": 260, "height": 210 },
+      "inputs": [],
+      "outputs": [
+        { "id": "prompt", "title": "场景图像提示词", "type": "text" }
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "cabinet-type": {
+            "type": "string",
+            "title": "柜类",
+            "description": "选择要加背景的柜子类型。",
+            "enum": ["shoe-cabinet", "side-cabinet", "dining-sideboard", "chest-of-drawers", "vanity", "divider-cabinet", "entry-cabinet", "side-table"],
+            "enumNames": ["鞋柜", "边柜/玄关柜", "餐边柜", "斗柜", "妆台", "隔厅柜", "门厅柜", "边几"],
+            "default": "shoe-cabinet"
+          },
+          "material-style": {
+            "type": "string",
+            "title": "材质色系",
+            "description": "选择柜体的材质与色系。",
+            "enum": ["bright-white", "natural-wood", "wood-two-tone", "dark-modern"],
+            "enumNames": ["浅色系", "板木", "板木套色", "深色现代"],
+            "default": "bright-white"
+          }
+        }
+      },
+      "host": {
+        "storage": { "enabled": true, "maxBytes": 2097152 }
+      },
+      "agent": {
+        "aliases": ["家具提示词拼装", "柜类提示词"],
+        "actions": [
+          { "id": "compose", "title": "拼装提示词", "kind": "run" }
+        ]
+      },
+      "executor": { "type": "app-bridge", "action": "compose-prompt" }
+    }
+  ]
+}

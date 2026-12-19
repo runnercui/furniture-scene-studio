@@ -1,0 +1,20 @@
+# WorkBuddy 内部记忆与会话数据，不进公开仓库
+.workbuddy/
+
+# 空的 Skill 目录（重路径已删除）
+.agents/
+
+# 系统与编辑器临时文件
+Thumbs.db
+.DS_Store
+*.swp
+*.tmp
+*.bak
+
+# 构建期临时校验文件
+.chk-*.json
+.v*-nodes.json
+.v*-index.html
+.v*-app.json
+.zindex-check.html
+.test-*.json

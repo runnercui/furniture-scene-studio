@@ -1,0 +1,28 @@
+{
+  "format": "dx-app/v2",
+  "id": "furniture-scene-composer",
+  "version": "0.2.5",
+  "build": 11,
+  "releaseChannel": "dev",
+  "minSystemVersion": "0.5.0",
+  "dataVersion": 1,
+  "releaseNotes": "节点与插件统一更名为「家具场景工坊」（仓库名 furniture-scene-studio）。下拉选柜类与材质色系，纯字符串拼装场景图像提示词，连到生图卡即可用任意图像模型出图。",
+  "name": "家具场景工坊",
+  "description": "下拉选择柜类与材质色系，自动拼装场景图像提示词；连到生图卡，可交给任意图像模型出图。",
+  "category": "software",
+  "entry": "index.html",
+  "defaultSize": {
+    "width": 900,
+    "height": 620
+  },
+  "backgroundMode": "keep-alive",
+  "multiInstance": true,
+  "icon": {
+    "gradient": "linear-gradient(145deg, #5b8cff, #2f6f8f)",
+    "svg": "<svg viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg'><rect x='8' y='8' width='48' height='48' rx='12' fill='white' fill-opacity='.96'/><path d='M17 20h30v5H17zm0 10h30v5H17zm0 10h20v5H17z' fill='#2f6f8f'/><path d='M41 40h6v6h-6z' fill='#5b8cff'/></svg>"
+  },
+  "canvas": {
+    "nodeManifests": ["canvas.nodes.json"],
+    "templateManifests": []
+  }
+}

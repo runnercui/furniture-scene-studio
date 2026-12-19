@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 780" width="960" height="780" font-family="Microsoft YaHei, Segoe UI, sans-serif">
+  <rect width="960" height="780" fill="#ffffff"/>
+
+  <text x="480" y="46" font-size="26" font-weight="bold" fill="#222" text-anchor="middle">转视角 · 3/4 侧视 → 正视</text>
+  <text x="480" y="76" font-size="15" fill="#777" text-anchor="middle">转的是机位，不是房间。</text>
+
+  <!-- ================= ① 俯视平面图 ================= -->
+  <text x="40" y="118" font-size="18" font-weight="bold" fill="#222">① 俯视平面图 —— 机位站在哪、光轴朝哪</text>
+
+  <!-- ========== 左：3/4 ========== -->
+  <rect x="40" y="132" width="420" height="252" rx="8" fill="#fbfaf8" stroke="#e0dbd2"/>
+  <text x="56" y="158" font-size="15" font-weight="bold" fill="#2f6fd0">A · 3/4 侧视（基准）</text>
+
+  <rect x="70" y="182" width="360" height="146" fill="#f2efe9"/>
+  <line x1="70" y1="182" x2="430" y2="182" stroke="#8a8175" stroke-width="7"/>
+  <line x1="70" y1="182" x2="70" y2="328" stroke="#cfc7bb" stroke-width="2"/>
+  <line x1="430" y1="182" x2="430" y2="328" stroke="#cfc7bb" stroke-width="2"/>
+  <line x1="70" y1="328" x2="430" y2="328" stroke="#ddd7cc" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="80" y="176" font-size="12" fill="#8a8175">主墙</text>
+
+  <rect x="190" y="182" width="120" height="28" fill="#c9b79c" stroke="#8a7460" stroke-width="2"/>
+  <text x="250" y="201" font-size="12" fill="#4a3f33" text-anchor="middle">柜体</text>
+
+  <line x1="358" y1="300" x2="190" y2="210" stroke="#9db8e0" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <line x1="358" y1="300" x2="310" y2="210" stroke="#9db8e0" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <line x1="358" y1="300" x2="358" y2="196" stroke="#b9b0a4" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <line x1="358" y1="300" x2="250" y2="196" stroke="#2f6fd0" stroke-width="2.5"/>
+  <circle cx="358" cy="300" r="8" fill="#2f6fd0" stroke="#ffffff" stroke-width="2"/>
+  <text x="328" y="240" font-size="12" fill="#2f6fd0" text-anchor="middle">偏角</text>
+
+  <text x="250" y="360" font-size="14" fill="#333" text-anchor="middle">机位偏在右侧，斜着看</text>
+
+  <!-- ========== 右：正视 ========== -->
+  <rect x="500" y="132" width="420" height="252" rx="8" fill="#fbfaf8" stroke="#e0dbd2"/>
+  <text x="516" y="158" font-size="15" font-weight="bold" fill="#2f6fd0">B · 正视（派生）</text>
+
+  <rect x="530" y="182" width="360" height="146" fill="#f2efe9"/>
+  <line x1="530" y1="182" x2="890" y2="182" stroke="#8a8175" stroke-width="7"/>
+  <line x1="530" y1="182" x2="530" y2="328" stroke="#cfc7bb" stroke-width="2"/>
+  <line x1="890" y1="182" x2="890" y2="328" stroke="#cfc7bb" stroke-width="2"/>
+  <line x1="530" y1="328" x2="890" y2="328" stroke="#ddd7cc" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="540" y="176" font-size="12" fill="#8a8175">主墙</text>
+
+  <rect x="650" y="182" width="120" height="28" fill="#c9b79c" stroke="#8a7460" stroke-width="2"/>
+  <text x="710" y="201" font-size="12" fill="#4a3f33" text-anchor="middle">柜体</text>
+
+  <line x1="710" y1="300" x2="650" y2="210" stroke="#9db8e0" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <line x1="710" y1="300" x2="770" y2="210" stroke="#9db8e0" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <line x1="710" y1="300" x2="710" y2="196" stroke="#2f6fd0" stroke-width="2.5"/>
+  <circle cx="710" cy="300" r="8" fill="#2f6fd0" stroke="#ffffff" stroke-width="2"/>
+  <text x="762" y="240" font-size="12" fill="#2f6fd0">光轴 ⟂ 主墙</text>
+
+  <text x="710" y="360" font-size="14" fill="#333" text-anchor="middle">机位在正前方，正对着看</text>
+
+  <!-- ================= ② 成图示意 ================= -->
+  <text x="40" y="418" font-size="18" font-weight="bold" fill="#222">② 成图示意 —— 看到几个面</text>
+
+  <!-- ========== 左：3/4 的成图 ========== -->
+  <rect x="40" y="432" width="420" height="252" rx="8" fill="#fbfaf8" stroke="#e0dbd2"/>
+  <text x="56" y="458" font-size="15" font-weight="bold" fill="#2f6fd0">A · 3/4 侧视 → 成图</text>
+
+  <rect x="70" y="478" width="360" height="150" fill="#f6f3ee"/>
+  <rect x="70" y="582" width="360" height="46" fill="#e9e3d9"/>
+  <line x1="70" y1="582" x2="430" y2="582" stroke="#dbd4c8" stroke-width="1.5"/>
+  <rect x="70" y="478" width="360" height="150" fill="none" stroke="#cfc7bb" stroke-width="1.5"/>
+
+  <polygon points="190,502 290,502 336,486 236,486" fill="#d6c6ac" stroke="#8a7460" stroke-width="2"/>
+  <polygon points="290,502 336,486 336,566 290,582" fill="#b8a488" stroke="#8a7460" stroke-width="2"/>
+  <rect x="190" y="502" width="100" height="80" fill="#c9b79c" stroke="#8a7460" stroke-width="2"/>
+  <text x="240" y="548" font-size="12" fill="#4a3f33" text-anchor="middle">正面</text>
+  <text x="322" y="600" font-size="11" fill="#7a6a56" text-anchor="middle">侧面</text>
+
+  <text x="250" y="660" font-size="14" fill="#333" text-anchor="middle">看到正面 + 侧面，柜体偏在画面一侧</text>
+
+  <!-- ========== 右：正视的成图 ========== -->
+  <rect x="500" y="432" width="420" height="252" rx="8" fill="#fbfaf8" stroke="#e0dbd2"/>
+  <text x="516" y="458" font-size="15" font-weight="bold" fill="#2f6fd0">B · 正视 → 成图</text>
+
+  <rect x="530" y="478" width="360" height="150" fill="#f6f3ee"/>
+  <rect x="530" y="582" width="360" height="46" fill="#e9e3d9"/>
+  <line x1="530" y1="582" x2="890" y2="582" stroke="#dbd4c8" stroke-width="1.5"/>
+  <line x1="710" y1="478" x2="710" y2="628" stroke="#c9c2b6" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <rect x="530" y="478" width="360" height="150" fill="none" stroke="#cfc7bb" stroke-width="1.5"/>
+
+  <rect x="660" y="502" width="100" height="80" fill="#c9b79c" stroke="#8a7460" stroke-width="2"/>
+  <text x="710" y="548" font-size="12" fill="#4a3f33" text-anchor="middle">正面</text>
+
+  <text x="710" y="660" font-size="14" fill="#333" text-anchor="middle">只看到正面，左右对称</text>
+
+  <!-- ================= 结论 ================= -->
+  <text x="480" y="716" font-size="15" fill="#222" text-anchor="middle">底图决定机位 —— 想要正面成图，底图本身就必须是正面。</text>
+  <text x="480" y="742" font-size="13" fill="#8a8175" text-anchor="middle">在文字里写「换个角度」不会真的旋转房间，模型只会把产品重新摆一下。</text>
+</svg>
