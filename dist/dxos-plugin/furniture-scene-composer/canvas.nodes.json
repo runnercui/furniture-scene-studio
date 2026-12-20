@@ -29,7 +29,7 @@
           "cabinet-type": {
             "type": "string",
             "title": "柜类",
-            "description": "选择要加背景的柜子类型；同场景换产品模式下不使用。",
+            "description": "选择要加背景的柜子类型；同场景换产品模式下不使用。隔厅柜可把产品图接第一张、俯视平面示意图接第二张到生图卡的图片端口。",
             "enum": ["shoe-cabinet", "side-cabinet", "dining-sideboard", "chest-of-drawers", "vanity", "divider-cabinet", "entry-cabinet", "side-table", "coat-rack"],
             "enumNames": ["鞋柜", "边柜/玄关柜", "餐边柜", "斗柜", "妆台", "隔厅柜", "门厅柜", "边几", "衣帽架"],
             "default": "shoe-cabinet"
