@@ -7,7 +7,7 @@ Furniture Scene Composer 是面向家具产品图的场景提示词工具。它�
 项目现状由两条已落地的线构成，二者都产出引擎中立的提示词正文：
 
 - **内容层**（`prompts/`）：骨架 + 产品表现片段 + 柜类片段，构建出可直接粘贴的成品提示词。这是提示词正文的单一事实来源。
-- **画布插件**（`dist/dxos-plugin/furniture-scene-composer/`，当前 0.3.9）：DX OS 上的「家具场景工坊」节点，下拉选任务模式（3 项）、柜类（9 项）与产品表现（4 项），纯字符串拼装出提示词，连到生图卡出图。0.2.5 已端到端验证通过；0.3.9 在 0.3.8 基础上保留材质反射响应并按当前场景重新映射，插件参数和组合逻辑不变。
+- **画布插件**（`dist/dxos-plugin/furniture-scene-composer/`，当前 0.3.13）：DX OS 上的「家具场景工坊」节点，下拉选任务模式（3 项）、柜类（9 项）与产品表现（4 项），纯字符串拼装出提示词，连到生图卡出图。0.3.13 进一步收紧隔厅柜陈设边界与沙发间隙表达，减少跨层穿板和轮廓贴叠；插件参数和组合逻辑不变。
 
 目标产品以柜体类家具为主：鞋柜、边柜、斗柜、妆台、隔厅柜、玄关柜等，分时尚款和板木款两大类。**背景服务于柜子本身**：柜子是主角，露出的背景只需可信，不要求明确交代房间用途。
 
@@ -35,7 +35,7 @@ Furniture Scene Composer 是面向家具产品图的场景提示词工具。它�
 
 - 项目已于 2026-12-19 完成一次结构性清理：删除了早期"规范层自动执行"重路径（Scene Blueprint / references / styles / templates / Skill 包 / test-cases / 诊断探针源），只保留实际出图的内容层与画布插件。不再维护 Scene Blueprint 体系，也不再把提示词渲染成 Blueprint。
 - 内容层 4 种产品表现（bright-white 浅色、natural-wood 木纹、wood-two-tone 木纹套色、dark-modern 深色）× 9 类柜（鞋柜、边柜/玄关柜、餐边柜、斗柜、妆台、隔厅柜、门厅柜、边几、衣帽架）× 任务模式 A/B，共 72 份组合 + 模式C 的 `replace-product.txt`，在 `prompts/out/composed/` 供人工核对。
-- 插件当前 0.3.9（`dist/furniture-scene-composer-plugin-0.3.9.zip`），manifest 只有一个节点：type 后缀 `prompt-composer`、展示名「家具场景工坊」（app-bridge），3 个下拉参数：任务模式 / 柜类 / 产品表现（无动态表单，同场景换产品模式下柜类与产品表现两项被忽略）。插件显示名同为「家具场景工坊」，仓库英文名 `furniture-scene-studio`。改名只改展示用的 `title`/`name`，type 后缀 `prompt-composer` 与插件 id `furniture-scene-composer` 不变（宿主匹配用，改了会破坏覆盖导入）。
+- 插件当前 0.3.13（`dist/furniture-scene-composer-plugin-0.3.13.zip`），manifest 只有一个节点：type 后缀 `prompt-composer`、展示名「家具场景工坊」（app-bridge），3 个下拉参数：任务模式 / 柜类 / 产品表现（无动态表单，同场景换产品模式下柜类与产品表现两项被忽略）。隔厅柜规则包含柜顶与板边不摆陈设、柜体及格位内不放植物、单格少量紧凑摆件以及沙发相邻留缝且轮廓分开。插件显示名同为「家具场景工坊」，仓库英文名 `furniture-scene-studio`。改名只改展示用的 `title`/`name`，type 后缀 `prompt-composer` 与插件 id `furniture-scene-composer` 不变（宿主匹配用，改了会破坏覆盖导入）。
 - 0.2.4 已移除历史上的 `scene-planner`（家具场景规划器）节点——它走 `skill` 执行器、依赖已删除的 Skill，跑不通。
 - 端到端已验证：拼装器 → 生图卡的 prompt 连线 + 图片 → 生图卡 images 连线，`dxos/image-2` 出图成功（4096×4096）。连线文本在生成时沿 ref 边注入，不回填生图卡输入框——输入框空 ≠ 没连上。
 - 拼装器的「结果输出 / 输出内容」两个下拉已通过删除 manifest 的 `host.output` 去除；结果仍落在节点自身 prompt 端口。端口 title 为「场景图像提示词」，界面文案全中文。
@@ -63,7 +63,7 @@ Furniture Scene Composer 是面向家具产品图的场景提示词工具。它�
 - `README.md`：项目概览与当前状态。
 - `PLUGIN-DESIGN.md`：插件实施方案，含实施偏离与端到端验证记录。
 - `dist/dxos-plugin/furniture-scene-composer/`：画布插件源。`dx-app.json` / `index.html` / `canvas.nodes.json` 三个文件进包；`index.html` 内的 `GENERATED TEXTS` 标记块由构建脚本内联注入。
-- `dist/furniture-scene-composer-plugin-<版本>.zip`：插件交付包，当前 0.3.9。同 id 覆盖导入即升级，不用卸载旧插件。**覆盖导入后必须删除旧「家具场景工坊」节点、重拖并运行一次**——画布上的旧节点不会自动改用新内联文本，生成前先确认节点结果含当版特征句（0.3.9 包含「材质的光泽度、粗糙度和反射强度」规则）。
+- `dist/furniture-scene-composer-plugin-<版本>.zip`：插件交付包，当前 0.3.13。同 id 覆盖导入即升级，不用卸载旧插件。**覆盖导入后必须删除旧「家具场景工坊」节点、重拖并运行一次**——画布上的旧节点不会自动改用新内联文本，生成前先确认节点输出包含隔厅柜单格摆件限制和禁止跨格植物的规则。
 - `diagnostics/canvas-host-compat-record.md`：宿主兼容性实测记录；`host-install-check.mjs` 与 `host-resolve-ts.mjs`：宿主校验工具。
 - `tools/build-prompts.mjs`：产出按材质成品 + 73 份组合（含构建期校验：key 完整、无残留占位符、共用段落逐字一致、无手工尺寸槽位）；`tools/build-plugin-texts.mjs`：把任务片段+骨架+模式C+材质+柜类内联进 `index.html`（并校验与 manifest 枚举一致）；`tools/pack-canvas-plugin.ps1`：打插件包。
 

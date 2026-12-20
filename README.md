@@ -5,7 +5,7 @@
 
 - 仓库地址：https://github.com/runnercui/furniture-scene-studio.git
 - 仓库英文名 `furniture-scene-studio`，插件与节点显示名统一为「家具场景工坊」
-- 插件交付包：`dist/furniture-scene-composer-plugin-0.3.9.zip`（导入 DX OS 即可用）
+- 插件交付包：`dist/furniture-scene-composer-plugin-0.3.13.zip`（导入 DX OS 即可用）
 
 ## 它解决什么问题
 
@@ -15,7 +15,7 @@
 
 ## 快速开始
 
-1. 从 Releases 或 `dist/` 下载 `furniture-scene-composer-plugin-0.3.9.zip`。
+1. 从 Releases 或 `dist/` 下载 `furniture-scene-composer-plugin-0.3.13.zip`。
 2. 在 DX OS 里导入该插件包（同 id 覆盖导入即升级，不用卸载旧版）。
 3. 画布上添加「家具场景工坊」节点，下拉选**任务模式**（3 项）、**柜类**（9 项）和**产品表现**（4 项）。
 4. 在节点上手动运行一次（app-bridge 节点只能在画布 UI 里运行）。
@@ -35,7 +35,7 @@
 ## 两条已落地的线
 
 - **内容层**（`prompts/`）：任务片段 + 通用骨架 + 产品表现片段 + 柜类片段，构建出可直接粘贴的成品提示词。这是提示词正文的单一事实来源。
-- **画布插件**（`dist/dxos-plugin/furniture-scene-composer/`，当前 0.3.9）：DX OS 上的「家具场景工坊」节点，下拉选任务模式（3 项）、柜类（9 项）与产品表现（4 项），纯字符串拼装出提示词，连到生图卡出图。0.3.9 保留材质反射响应，并要求将反射内容重新映射到当前场景，插件参数和组合逻辑不变。历史验证与宿主记录见 `prompts/README.md` 与 `PLUGIN-DESIGN.md`。
+- **画布插件**（`dist/dxos-plugin/furniture-scene-composer/`，当前 0.3.13）：DX OS 上的「家具场景工坊」节点，下拉选任务模式（3 项）、柜类（9 项）与产品表现（4 项），纯字符串拼装出提示词，连到生图卡出图。0.3.13 进一步收紧隔厅柜陈设边界与沙发间隙表达，减少物件跨层和家具轮廓贴叠；插件参数和组合逻辑不变。历史验证与宿主记录见 `prompts/README.md` 与 `PLUGIN-DESIGN.md`。
 
 ## 提示词组装
 
@@ -68,7 +68,7 @@
 
 - 已删除早期"规范层自动执行"重路径（Scene Blueprint / Skill 包 / test-cases / 诊断探针源），项目瘦身为内容层 + 画布插件。
 - 端到端出图验证通过（0.2.5 版本）：工坊节点 → 生图卡连线，产品图 → 生图卡 images 连线，`dxos/image-2` 出图成功（4096×4096，51 秒）。
-- 插件当前 0.3.9。0.3.9 保留三种任务模式、9 类柜和 4 个产品表现选项，在 0.3.8 的基础上把原渲染反射改为材质响应参考，并按当前场景重新映射。manifest 校验和宿主模拟安装校验已通过，尚未完成新版本画布出图验证。
+- 插件当前 0.3.13。沿用产品主体取景、隔厅柜窄侧贴墙和相机方向规则；柜顶及板边不放陈设，柜体和格位内不放植物，每格最多一件紧凑摆件、净空不明时留空；沙发近邻但轮廓分开。提示词组合构建与插件文本内联校验已通过，尚未完成新版本画布实图验证。
 - 4 个产品表现和 9 类柜片段已完成一次结构性精简，后续仍应根据真实失败图继续回填必要约束。
 
 已确认的项目决策见 [`PROJECT-BRIEF.md`](PROJECT-BRIEF.md)；插件实施方案与验证记录见 [`PLUGIN-DESIGN.md`](PLUGIN-DESIGN.md)。
@@ -99,7 +99,7 @@ Furniture-Scene-Composer/
 │   └── out/                  # 构建产物：成品 + 73 份组合
 ├── dist/
 │   ├── dxos-plugin/furniture-scene-composer/  # 画布插件源
-│   └── furniture-scene-composer-plugin-0.3.9.zip  # 当前插件包
+│   └── furniture-scene-composer-plugin-0.3.13.zip # 当前插件包
 ├── diagnostics/
 │   ├── canvas-host-compat-record.md  # 宿主机制实测记录
 │   ├── host-install-check.mjs        # 宿主校验工具
