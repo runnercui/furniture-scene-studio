@@ -5,7 +5,7 @@
 
 - 仓库地址：https://github.com/runnercui/furniture-scene-studio.git
 - 仓库英文名 `furniture-scene-studio`，插件与节点显示名统一为「家具场景工坊」
-- 插件交付包：`dist/furniture-scene-composer-plugin-0.3.13.zip`（导入 DX OS 即可用）
+- 插件交付包：`dist/furniture-scene-composer-plugin-0.3.18.zip`（导入 DX OS 即可用）
 
 ## 它解决什么问题
 
@@ -15,7 +15,7 @@
 
 ## 快速开始
 
-1. 从 Releases 或 `dist/` 下载 `furniture-scene-composer-plugin-0.3.13.zip`。
+1. 从 Releases 或 `dist/` 下载 `furniture-scene-composer-plugin-0.3.18.zip`。
 2. 在 DX OS 里导入该插件包（同 id 覆盖导入即升级，不用卸载旧版）。
 3. 画布上添加「家具场景工坊」节点，下拉选**任务模式**（3 项）、**柜类**（9 项）和**产品表现**（4 项）。
 4. 在节点上手动运行一次（app-bridge 节点只能在画布 UI 里运行）。
@@ -35,7 +35,7 @@
 ## 两条已落地的线
 
 - **内容层**（`prompts/`）：任务片段 + 通用骨架 + 产品表现片段 + 柜类片段，构建出可直接粘贴的成品提示词。这是提示词正文的单一事实来源。
-- **画布插件**（`dist/dxos-plugin/furniture-scene-composer/`，当前 0.3.13）：DX OS 上的「家具场景工坊」节点，下拉选任务模式（3 项）、柜类（9 项）与产品表现（4 项），纯字符串拼装出提示词，连到生图卡出图。0.3.13 进一步收紧隔厅柜陈设边界与沙发间隙表达，减少物件跨层和家具轮廓贴叠；插件参数和组合逻辑不变。历史验证与宿主记录见 `prompts/README.md` 与 `PLUGIN-DESIGN.md`。
+- **画布插件**（`dist/dxos-plugin/furniture-scene-composer/`，当前 0.3.18）：DX OS 上的「家具场景工坊」节点，下拉选任务模式（3 项）、柜类（9 项）与产品表现（4 项），纯字符串拼装出提示词，连到生图卡出图。0.3.18 按用户草图修正隔厅柜布局：入户门与沙发同在一面后墙，隔厅柜垂直后墙在两者之间伸入室内，只有靠入户门一侧的窄侧板整面贴紧门框旁的后墙墙面且零间隙；沙发靠背贴同一面后墙、摆正完整可见并与柜体留几厘米窄缝；插件参数和组合逻辑不变。历史验证与宿主记录见 `prompts/README.md` 与 `PLUGIN-DESIGN.md`。
 
 ## 提示词组装
 
@@ -68,7 +68,7 @@
 
 - 已删除早期"规范层自动执行"重路径（Scene Blueprint / Skill 包 / test-cases / 诊断探针源），项目瘦身为内容层 + 画布插件。
 - 端到端出图验证通过（0.2.5 版本）：工坊节点 → 生图卡连线，产品图 → 生图卡 images 连线，`dxos/image-2` 出图成功（4096×4096，51 秒）。
-- 插件当前 0.3.13。沿用产品主体取景、隔厅柜窄侧贴墙和相机方向规则；柜顶及板边不放陈设，柜体和格位内不放植物，每格最多一件紧凑摆件、净空不明时留空；沙发近邻但轮廓分开。提示词组合构建与插件文本内联校验已通过，尚未完成新版本画布实图验证。
+- 插件当前 0.3.18。沿用产品主体取景和相机方向规则；入户门与沙发位于同一面后墙，隔厅柜垂直后墙在两者之间像隔断一样伸入室内，靠入户门一侧的窄侧板整面贴住紧挨门框的后墙墙面、全高零间隙接触，柜体背面朝入口、正面朝客厅，禁止平放成背板贴后墙的普通边柜；沙发靠背贴同一面后墙、摆正且完整可见，与柜体留几厘米窄缝；柜体保持紧凑窄进深，入户门颜色与柜体协调，开放格保留一至两件紧凑小摆件；柜顶及板边不放陈设，柜体和格位内不放植物。提示词组合构建与插件文本内联校验已通过，尚未完成新版本画布实图验证。
 - 4 个产品表现和 9 类柜片段已完成一次结构性精简，后续仍应根据真实失败图继续回填必要约束。
 
 已确认的项目决策见 [`PROJECT-BRIEF.md`](PROJECT-BRIEF.md)；插件实施方案与验证记录见 [`PLUGIN-DESIGN.md`](PLUGIN-DESIGN.md)。
@@ -95,11 +95,12 @@ Furniture-Scene-Composer/
 │   ├── reuse-scene-sized.md  # 高级可选：带六个手工槽位的精确尺寸版，不参与构建
 │   ├── rotate-to-front.md    # 任务片段：机位转正面
 │   ├── rotate-to-front.svg   # 机位原理示意
+│   ├── divider-cabinet-plan.png  # 隔厅柜正确摆放俯视平面示意（仅核对，不参与构建）
 │   ├── cover-rotate-to-front.md  # 封面图草稿，不参与构建
 │   └── out/                  # 构建产物：成品 + 73 份组合
 ├── dist/
 │   ├── dxos-plugin/furniture-scene-composer/  # 画布插件源
-│   └── furniture-scene-composer-plugin-0.3.13.zip # 当前插件包
+│   └── furniture-scene-composer-plugin-0.3.18.zip # 当前插件包
 ├── diagnostics/
 │   ├── canvas-host-compat-record.md  # 宿主机制实测记录
 │   ├── host-install-check.mjs        # 宿主校验工具
