@@ -124,7 +124,7 @@ if (skillFlag !== -1) {
   const zips = args.length
     ? args
     : [
-      join(repo, 'dist', 'furniture-scene-composer-plugin-0.3.21.zip'),
+      join(repo, 'dist', 'furniture-scene-composer-plugin-0.3.25.zip'),
     ];
 
   console.log(`host runtime: ${unpacked}\n`);
