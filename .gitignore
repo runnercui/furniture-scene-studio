@@ -1,6 +1,9 @@
 # WorkBuddy 内部记忆与会话数据，不进公开仓库
 .workbuddy/
 
+# 本地测试参考图、出图结果、画布导出与讨论稿，不进公开仓库
+/local-assets/
+
 # 空的 Skill 目录（重路径已删除）
 .agents/
 
@@ -12,6 +15,7 @@ Thumbs.db
 *.bak
 
 # 构建期临时校验文件
+.bat-test-*/
 .chk-*.json
 .v*-nodes.json
 .v*-index.html

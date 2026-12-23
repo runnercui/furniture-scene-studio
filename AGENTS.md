@@ -36,6 +36,7 @@ Furniture Scene Composer 是面向家具产品图的场景提示词工具。它�
 - 项目已于 2026-12-19 完成一次结构性清理：删除了早期"规范层自动执行"重路径（Scene Blueprint / references / styles / templates / Skill 包 / test-cases / 诊断探针源），只保留实际出图的内容层与画布插件。不再维护 Scene Blueprint 体系，也不再把提示词渲染成 Blueprint。
 - 内容层 4 种产品表现（bright-white 浅色、natural-wood 木纹、wood-two-tone 木纹套色、dark-modern 深色）× 9 类柜（鞋柜、边柜/玄关柜、餐边柜、斗柜、妆台、隔厅柜、门厅柜、边几、衣帽架）× 任务模式 A/B，共 72 份组合 + 模式C 的 `replace-product.txt`，在 `prompts/out/composed/` 供人工核对。
 - 插件当前 0.3.25（`dist/furniture-scene-composer-plugin-0.3.25.zip`，提示词内容与 0.3.23 完全一致，版本号高于 0.3.24 仅为覆盖升级），manifest 只有一个节点：type 后缀 `prompt-composer`、展示名「家具场景工坊」（app-bridge），3 个下拉参数：任务模式 / 柜类 / 产品表现（无动态表单，同场景换产品模式下柜类与产品表现两项被忽略）。隔厅柜支持第二张图（图2 俯视平面示意图，`prompts/divider-cabinet-plan.png`，相机箭头在左下方指向右上方）：图1 定产品外观，图2 只定入户门、沙发同在一面后墙、隔厅柜垂直后墙在两者之间像隔断一样伸入室内、只有靠入户门一侧窄侧板整面贴住紧挨门框的后墙墙面且门框与侧板之间不出现可见墙面或踢脚线、侧板与墙面全高零间隙贴合、禁止平放成背板贴后墙的普通边柜、柜体保持紧凑窄进深；空间关系为最高优先级，镜头位于入户门一侧左下方、斜向右上方客厅方向拍摄，画面左侧入户门周围留出空间、门完整可见不贴边裁切不被遮挡，必须同时看到柜体展示面、贴墙窄侧面和纵深透视，取景保留门—柜—沙发关系，不拉近成产品特写；沙发靠背贴同一面后墙、摆正且完整可见并位于柜体侧后方、与柜体留几厘米窄缝；图2 为非比例线稿，不读取款式、尺寸、材质、光线，不把线稿、色块、箭头、标注与俯视视角带入成图；未提供图2 时按文字规则摆放。另含入户门颜色与柜体协调、开放格保留一至两件紧凑小摆件、柜顶与板边不摆陈设、柜体及格位内不放植物、沙发相邻留缝且轮廓分开。插件显示名同为「家具场景工坊」，仓库英文名 `furniture-scene-studio`。改名只改展示用的 `title`/`name`，type 后缀 `prompt-composer` 与插件 id `furniture-scene-composer` 不变（宿主匹配用，改了会破坏覆盖导入）。
+- 并行实验分支「家具场景工坊·色景版」0.1.0（2026-12-23）：独立插件 id `furniture-scene-composer-color`、节点 type `furniture-scene-composer-color.prompt-composer`、源目录 `dist/dxos-plugin/furniture-scene-composer-color/`、交付包 `dist/furniture-scene-composer-color-plugin-0.1.0.zip`、正文源 `prompts/color-scene/`、构建脚本 `tools/build-color-scene-plugin.mjs`。拼装公式 = 用户提供的第 0 部分固定底座 + 第 1 组色系适配（3）+ 第 2 组空间场景（4）+ 第 3 组陈设逻辑（3），正文原文保留，不混原骨架/柜类/隔厅柜图2 规则。4 个下拉为快捷预设（默认自定义 + 5 条速查，非自定义时覆盖后三项）、色系适配、空间场景、陈设逻辑，共 36 种自由组合。与原 `furniture-scene-composer` 0.3.25 完全独立、可并存。宿主 manifest/ZIP 模拟安装与 41 份 headless 输出校验通过，画布导入与出图待实测。
 - 0.2.4 已移除历史上的 `scene-planner`（家具场景规划器）节点——它走 `skill` 执行器、依赖已删除的 Skill，跑不通。
 - 端到端已验证：拼装器 → 生图卡的 prompt 连线 + 图片 → 生图卡 images 连线，`dxos/image-2` 出图成功（4096×4096）。连线文本在生成时沿 ref 边注入，不回填生图卡输入框——输入框空 ≠ 没连上。
 - 拼装器的「结果输出 / 输出内容」两个下拉已通过删除 manifest 的 `host.output` 去除；结果仍落在节点自身 prompt 端口。端口 title 为「场景图像提示词」，界面文案全中文。
@@ -43,6 +44,15 @@ Furniture Scene Composer 是面向家具产品图的场景提示词工具。它�
 - 宿主机制实测记录仍保留在 `diagnostics/canvas-host-compat-record.md`（含 bundle 路径、控件注入条件、连线传值机制等），是排查画布问题的依据。`host-install-check.mjs` 直接调用宿主自带校验函数：`--manifest <canvas.nodes.json> <pluginId>` 校验 manifest，无参模式校验默认插件包。
 - 所有新文件创建前，先检查工作区并避免覆盖现有文件。
 - 修改前说明修改范围和风险；完成后说明验证范围和未验证部分。
+
+## 跨地点协作与实验记录（公开仓库）
+
+本仓库是公开 GitHub 仓库，用户会在家里和公司两台电脑之间接力测试。`.workbuddy/` 已 gitignore，不会跨电脑同步，因此项目进度不能只写在对话或本地记忆里。
+
+- 接力涉及色景版测试或跨地点进度时：先读根目录 `HANDOFF.md`、`experiments/workflow.md`，以及相关的 `experiments/test-log.md` 与 `experiments/borrow-log.md`，并检查 `git status` / 未推送提交。
+- 完成实质性测试、改正文、借规则或阶段性收尾前：更新 `HANDOFF.md` 与相关台账；明确区分“仅本地未提交 / 已提交未推送 / 已推送”。未经用户确认不自动 commit / push 到公开仓库。
+- 公开仓库禁传：密钥/Token/`.env`、公司未公开或客户保密产品图。原始参考图、测试结果大图、画布导出与 `.miora` 默认放 `local-assets/`（已 gitignore）；公开台账只记匿名产品编号、参考图哈希前缀与文字结论。提醒用户 `一键收工.bat` 会 `git add -A`，提交前先核对 `git status`。
+- 色景版迭代借用规则时：只改 `prompts/color-scene/`，不改旧版提示词源文件；登记 `experiments/borrow-log.md`；每次正文变更提升色景版 `version`/`build` 并生成新版本 zip，不覆盖已用于对比的旧 zip。借用有品类/材质作用域的旧规则时优先改写为参考图特征条件句，防止污染共用的色系/场景/陈设模块。
 
 ## 文件组织约定
 

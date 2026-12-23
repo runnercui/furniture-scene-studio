@@ -1,0 +1,67 @@
+{
+  "format": "dx-canvas-nodes/v2",
+  "nodes": [
+    {
+      "type": "furniture-scene-composer-color.prompt-composer",
+      "version": 1,
+      "stateVersion": 1,
+      "capabilityVersion": 2,
+      "title": "家具场景工坊·色景版",
+      "description": "固定通用保真摄影底座 + 色系适配 + 空间场景 + 结构陈设，按预设或自由组合拼装实验提示词；把 prompt 连到生图卡即可。",
+      "category": "家具产品展示",
+      "semanticRoles": ["transform", "data"],
+      "defaultSize": { "width": 440, "height": 420 },
+      "inputs": [],
+      "outputs": [
+        { "id": "prompt", "title": "​", "type": "text" }
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "combo-preset": {
+            "type": "string",
+            "title": "快捷预设",
+            "description": "默认「自定义」，按下方色系、场景、陈设三项自由组合；选择任一速查预设时，自动使用预设搭配，下面三项不生效。",
+            "enum": ["custom", "walnut-divider", "walnut-coat-rack-bedroom", "wood-white-vanity", "solid-shoe-cabinet", "dark-glass-display-cabinet"],
+            "enumNames": ["自定义（按下面三项自由组合）", "速查：胡桃木隔厅柜（1A+2C+3C）", "速查：胡桃木衣帽架·卧室（1A+2D+3B）", "速查：木纹套白妆台（1B+2D+3C）", "速查：纯实色漆玄关鞋柜（1C+2A+3A）", "速查：深色玻璃高装饰柜（1A+2B+3C）"],
+            "default": "custom"
+          },
+          "color-adapter": {
+            "type": "string",
+            "title": "色系适配（第1组）",
+            "description": "按产品本身的色系选择，只控制环境色阶、背景材质与明暗对比策略，产品颜色仍以参考图为准。快捷预设非自定义时不生效。",
+            "enum": ["dark-wood", "light-wood", "solid-lacquer"],
+            "enumNames": ["1A 深木色 / 深色漆款", "1B 浅木色 / 木纹套白款", "1C 纯实色漆款"],
+            "default": "dark-wood"
+          },
+          "space-scene": {
+            "type": "string",
+            "title": "空间场景（第2组）",
+            "description": "选择住宅功能空间：2A 适合鞋柜/门厅柜/玄关柜，2B 适合边柜/餐边柜/高装饰柜，2C 适合隔厅柜/双面柜，2D 适合斗柜/妆台/卧室衣帽架。快捷预设非自定义时不生效。",
+            "enum": ["entry", "living-dining", "divider", "bedroom"],
+            "enumNames": ["2A 入户 / 玄关空间", "2B 客餐厅公共区", "2C 客餐厅半隔断区", "2D 意式静奢卧室 / 衣帽区"],
+            "default": "entry"
+          },
+          "styling-logic": {
+            "type": "string",
+            "title": "陈设逻辑（第3组）",
+            "description": "3A 台面摆件适合斗柜/边柜/玄关柜/鞋柜；3B 挂放配件适合衣帽架/门厅柜；3C 稀疏藏露或梳妆适合高装饰柜/隔厅柜/妆台。快捷预设非自定义时不生效。",
+            "enum": ["surface", "hanging", "display-vanity"],
+            "enumNames": ["3A 台面留白艺术摆件型", "3B 垂直挂放 + 随身配件型", "3C 柜内稀疏藏露 / 梳妆型"],
+            "default": "surface"
+          }
+        }
+      },
+      "host": {
+        "storage": { "enabled": true, "maxBytes": 2097152 }
+      },
+      "agent": {
+        "aliases": ["色景提示词拼装", "色系场景陈设提示词"],
+        "actions": [
+          { "id": "compose", "title": "拼装提示词", "kind": "run" }
+        ]
+      },
+      "executor": { "type": "app-bridge", "action": "compose-prompt" }
+    }
+  ]
+}
