@@ -7,7 +7,7 @@
       "stateVersion": 1,
       "capabilityVersion": 2,
       "title": "家具场景工坊·色景版",
-      "description": "固定通用保真摄影底座 + 色系适配 + 空间场景 + 结构陈设，按预设或自由组合拼装实验提示词；把 prompt 连到生图卡即可。",
+      "description": "固定明亮商业保真摄影底座 + 色系适配 + 空间场景 + 结构陈设，按预设或自由组合拼装实验提示词；把 prompt 连到生图卡即可。",
       "category": "家具产品展示",
       "semanticRoles": ["transform", "data"],
       "defaultSize": { "width": 440, "height": 420 },
@@ -39,7 +39,7 @@
             "title": "空间场景（第2组）",
             "description": "选择住宅功能空间：2A 适合鞋柜/门厅柜/玄关柜，2B 适合边柜/餐边柜/高装饰柜，2C 适合隔厅柜/双面柜，2D 适合斗柜/妆台/卧室衣帽架。快捷预设非自定义时不生效。",
             "enum": ["entry", "living-dining", "divider", "bedroom"],
-            "enumNames": ["2A 入户 / 玄关空间", "2B 客餐厅公共区", "2C 客餐厅半隔断区", "2D 意式静奢卧室 / 衣帽区"],
+            "enumNames": ["2A 入户 / 玄关空间", "2B 客餐厅公共区", "2C 客餐厅半隔断区", "2D 现代意式明亮卧室 / 衣帽区"],
             "default": "entry"
           },
           "styling-logic": {
