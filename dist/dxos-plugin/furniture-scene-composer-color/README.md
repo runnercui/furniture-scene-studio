@@ -1,12 +1,12 @@
 # 家具场景工坊·色景版 · DX OS 画布插件
 
-独立并行实验插件，当前版本 **0.1.1**（build 2）。0.1.0（build 1）为首版原文存档，zip 仍保留在 `dist/`。
+独立并行实验插件，当前版本 **0.1.2**（build 3）。0.1.0（build 1）与 0.1.1（build 2）zip 仍保留在 `dist/` 作存档。
 
 - 插件 id：`furniture-scene-composer-color`
 - 节点 type：`furniture-scene-composer-color.prompt-composer`
 - 展示名：`家具场景工坊·色景版`
 - 执行器：`app-bridge`（纯字符串拼装，不调用模型），action：`compose-prompt`
-- 交付包：`dist/furniture-scene-composer-color-plugin-0.1.1.zip`
+- 交付包：`dist/furniture-scene-composer-color-plugin-0.1.2.zip`
 
 与原插件 `furniture-scene-composer`（「家具场景工坊」0.3.25）的 plugin id 和节点 type 都不同，可同时安装、同画布并存，互不占位覆盖。
 
@@ -36,6 +36,7 @@
 - 不含原版隔厅柜的「图2 俯视平面示意图」与「靠门框窄侧板零间隙贴后墙」规则；色景版 2C 使用其自带的「禁止靠实墙、垂直侧墙或独立摆放为半通透隔断」逻辑。
 - 3C 同时含高装饰柜/隔厅柜与妆台两段分支，按原文保留，观察模型按品类取用是否稳定。
 - 0.1.1 起正文替换为「明亮日间自然光 / 棚拍级商业照明」修订版：第 0 部分新增【明亮商业布光与曝光标准】，各组剔除压暗与微弱暖光触发词；参数枚举 key 与 5 条速查映射不变。
+- 0.1.2 在构图段加入 50mm–85mm 中长焦与纵深/比例约束；2D 首句改为紧凑有序卧室局部 + 墙面/门洞转角依托 + 侧面适中尺度窗，去掉「开阔通透、大面积落地窗」。
 
 ## 构建与打包
 
@@ -46,7 +47,7 @@ node tools/build-color-scene-plugin.mjs
 ```
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ./tools/pack-canvas-plugin.ps1 -Source dist/dxos-plugin/furniture-scene-composer-color -Output dist/furniture-scene-composer-color-plugin-0.1.1.zip -Force
+powershell -NoProfile -ExecutionPolicy Bypass -File ./tools/pack-canvas-plugin.ps1 -Source dist/dxos-plugin/furniture-scene-composer-color -Output dist/furniture-scene-composer-color-plugin-0.1.2.zip -Force
 ```
 
 注意：首次导入属于新插件安装。后续色景版自身迭代须提高 `version`/`build`，覆盖导入后删除画布上的旧「家具场景工坊·色景版」节点、重拖并手动运行一次（插件升级不会自动刷新旧节点已保存的输出）。
