@@ -39,6 +39,11 @@ const MATERIALS = {
   'natural-wood': payload('style-natural-wood.md'),
   'wood-two-tone': payload('style-wood-two-tone.md'),
 };
+const COLOR_ADAPTERS = {
+  'dark-wood': payload('color-dark-wood.md'),
+  'light-wood': payload('color-light-wood.md'),
+  'solid-lacquer': payload('color-solid-lacquer.md'),
+};
 const CABINETS = {
   'shoe-cabinet': payload('cabinet-shoe-cabinet.md'),
   'side-cabinet': payload('cabinet-side-cabinet.md'),
@@ -61,12 +66,15 @@ if (!sameKeys(Object.keys(TASKS), props['task-mode'].enum.filter((v) => v !== 'r
 if (!sameKeys(Object.keys(MATERIALS), props['material-style'].enum)) {
   throw new Error('MATERIALS 与 manifest material-style 枚举不一致');
 }
+if (!sameKeys(Object.keys(COLOR_ADAPTERS), props['color-adapter'].enum.filter((v) => v !== 'none'))) {
+  throw new Error('COLOR_ADAPTERS 与 manifest color-adapter 枚举（除 none 外）不一致');
+}
 if (!sameKeys(Object.keys(CABINETS), props['cabinet-type'].enum)) {
   throw new Error('CABINETS 与 manifest cabinet-type 枚举不一致');
 }
 
 // 用 JSON 序列化保证 JS 字符串字面量安全（换行、引号、反斜杠都转义）。
-const values = { TASKS, REPLACE_PRODUCT, SKELETON, MATERIALS, CABINETS };
+const values = { TASKS, REPLACE_PRODUCT, SKELETON, MATERIALS, COLOR_ADAPTERS, CABINETS };
 const bundle = [
   START,
   ...Object.entries(values).map(([name, value]) => `const ${name} = ${JSON.stringify(value)};`),
@@ -92,8 +100,8 @@ for (const [name, value] of Object.entries(values)) {
 writeFileSync(htmlPath, next, 'utf8');
 
 const chars = (obj) => Object.values(obj).reduce((a, b) => a + b.length, 0);
-const total = chars(TASKS) + REPLACE_PRODUCT.length + SKELETON.length + chars(MATERIALS) + chars(CABINETS);
+const total = chars(TASKS) + REPLACE_PRODUCT.length + SKELETON.length + chars(MATERIALS) + chars(COLOR_ADAPTERS) + chars(CABINETS);
 console.log(`内联完成: ${htmlPath}`);
 console.log(`  骨架 ${SKELETON.length} + 模式A ${TASKS['new-scene'].length} + 模式B ${TASKS.rescene.length} + 模式C ${REPLACE_PRODUCT.length}`);
-console.log(`  + ${Object.keys(MATERIALS).length} 材质 ${chars(MATERIALS)} + ${Object.keys(CABINETS).length} 柜类 ${chars(CABINETS)} = ${total} 字符`);
+console.log(`  + ${Object.keys(MATERIALS).length} 材质 ${chars(MATERIALS)} + ${Object.keys(COLOR_ADAPTERS).length} 色系适配 ${chars(COLOR_ADAPTERS)} + ${Object.keys(CABINETS).length} 柜类 ${chars(CABINETS)} = ${total} 字符`);
 console.log('  重跑本脚本是幂等的：只替换标记块之间的内容。');

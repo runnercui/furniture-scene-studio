@@ -7,7 +7,7 @@
       "stateVersion": 1,
       "capabilityVersion": 2,
       "title": "家具场景工坊",
-      "description": "选择任务模式、柜类与产品表现，自动拼装场景图像提示词，无需模型调用；把提示词连到生图卡，可交给任意图像模型出图。",
+      "description": "选择任务模式、柜类、产品表现与可选环境色系适配，自动拼装场景图像提示词，无需模型调用；把提示词连到生图卡，可交给任意图像模型出图。",
       "category": "家具产品展示",
       "semanticRoles": ["transform", "data"],
       "defaultSize": { "width": 420, "height": 360 },
@@ -21,7 +21,7 @@
           "task-mode": {
             "type": "string",
             "title": "任务模式",
-            "description": "新场景洗图：一张产品图生成全新场景（默认）。同一产品换场景：主动换一套不同的空间。同场景换产品：先把场景图、再把产品图接入生图卡图片端口，此模式下柜类与产品表现不生效。",
+            "description": "新场景洗图：一张产品图生成全新场景（默认）。同一产品换场景：主动换一套不同的空间。同场景换产品：先把场景图、再把产品图接入生图卡图片端口，此模式下柜类、产品表现与环境色系适配均不生效。",
             "enum": ["new-scene", "rescene", "replace-product"],
             "enumNames": ["新场景洗图", "同一产品换场景", "同场景换产品"],
             "default": "new-scene"
@@ -41,6 +41,14 @@
             "enum": ["bright-white", "natural-wood", "wood-two-tone", "dark-modern"],
             "enumNames": ["浅色产品", "木纹产品", "木纹套色产品", "深色产品"],
             "default": "bright-white"
+          },
+          "color-adapter": {
+            "type": "string",
+            "title": "环境色系适配",
+            "description": "可选叠加项，仅作用于新场景洗图与同一产品换场景：调整墙面、地面与软装的环境色阶，不改变产品固有颜色。默认「不叠加」保持 0.3.25 基础组合；同场景换产品模式下不使用。",
+            "enum": ["none", "dark-wood", "light-wood", "solid-lacquer"],
+            "enumNames": ["不叠加（默认，保持原版）", "深木色 / 深色漆（提亮环境去黄、浅亮背景）", "浅木色 / 木纹套白（浅中暖灰背景拉开色阶）", "纯实色漆（微水泥洞石肌理 + 柔和侧光过渡）"],
+            "default": "none"
           }
         }
       },

@@ -3,6 +3,7 @@
 //   2. prompts/out/composed/new-scene__{material}__{cabinet}.txt 模式A 组合
 //   3. prompts/out/composed/rescene__{material}__{cabinet}.txt   模式B（同一产品换场景）组合
 //   4. prompts/out/composed/replace-product.txt                  模式C（同场景换产品，双图自包含）
+//   5. prompts/out/color-adapter-{key}.txt                       可选环境色系适配片段单份正文（供核对，默认不叠加）
 // 用法：node tools/build-prompts.mjs
 // 插件运行时拼装逻辑由 tools/build-plugin-texts.mjs 内联进 index.html。
 // 不进构建的文件：reuse-scene-sized.md（高级可选·精确尺寸版）、rotate-to-front.md（独立任务）、cover-rotate-to-front.md。
@@ -32,6 +33,13 @@ const STYLES = [
   { key: 'dark-modern', file: 'style-dark-modern.md' },
   { key: 'natural-wood', file: 'style-natural-wood.md' },
   { key: 'wood-two-tone', file: 'style-wood-two-tone.md' },
+];
+
+// 环境色系适配片段：模式 A/B 可选叠加，插在骨架（含材质片段）之后、柜类片段之前；模式 C 不使用
+const COLOR_ADAPTERS = [
+  { key: 'dark-wood', file: 'color-dark-wood.md' },
+  { key: 'light-wood', file: 'color-light-wood.md' },
+  { key: 'solid-lacquer', file: 'color-solid-lacquer.md' },
 ];
 
 // 柜类片段：9 类，与材质片段正交，拼在材质片段之后
@@ -69,8 +77,10 @@ const uniqueKeys = (list, label) => {
 
 uniqueKeys(TASKS, '任务片段');
 uniqueKeys(STYLES, '材质片段');
+uniqueKeys(COLOR_ADAPTERS, '环境色系适配片段');
 uniqueKeys(CABINETS, '柜类片段');
 assert(STYLES.length === 4, `材质片段应为 4 个，实际 ${STYLES.length}`);
+assert(COLOR_ADAPTERS.length === 3, `环境色系适配片段应为 3 个，实际 ${COLOR_ADAPTERS.length}`);
 assert(CABINETS.length === 9, `柜类片段应为 9 个，实际 ${CABINETS.length}`);
 assert(TASKS.length === 2, `默认任务片段（模式A/B）应为 2 个，实际 ${TASKS.length}`);
 
@@ -80,6 +90,7 @@ assert(skeleton.split(SLOT).length === 2, `skeleton.md 里 ${SLOT} 只能出现�
 
 const tasks = Object.fromEntries(TASKS.map(({ key, file }) => [key, payload(file)]));
 const styles = Object.fromEntries(STYLES.map(({ key, file }) => [key, payload(file)]));
+const colorAdapters = Object.fromEntries(COLOR_ADAPTERS.map(({ key, file }) => [key, payload(file)]));
 const cabinets = Object.fromEntries(CABINETS.map(({ key, file }) => [key, payload(file)]));
 const modeC = payload(MODE_C_FILE);
 
@@ -87,6 +98,7 @@ const modeC = payload(MODE_C_FILE);
 for (const [label, text] of [
   ...Object.entries(tasks).map(([k, v]) => [`task:${k}`, v]),
   ...Object.entries(styles).map(([k, v]) => [`style:${k}`, v]),
+  ...Object.entries(colorAdapters).map(([k, v]) => [`colorAdapter:${k}`, v]),
   ...Object.entries(cabinets).map(([k, v]) => [`cabinet:${k}`, v]),
   [`modeC:${MODE_C_FILE}`, modeC],
 ]) {
@@ -110,6 +122,11 @@ for (const file of [MODE_C_FILE, 'rotate-to-front.md']) {
 
 const protection = paragraph(skeleton, '严格保持产品本身完全不变：').replace('与参考图一致', '与图2一致');
 assert(modeC.includes(protection), `${MODE_C_FILE} 的产品保护段与 skeleton.md 不一致（只允许「与参考图一致」→「与图2一致」一处替换）`);
+
+// 新增的镜头与空间比例段只允许在骨架（模式A/B）里，模式C 与转正面必须保持焦距服从原图
+assert(skeleton.includes('镜头与空间比例：'), 'skeleton.md 缺少「镜头与空间比例：」段落');
+assert(!modeC.includes('镜头与空间比例：'), 'reuse-scene.md 不得包含「镜头与空间比例：」段（模式C 焦距以图1为准）');
+assert(!payload('rotate-to-front.md').includes('镜头与空间比例：'), 'rotate-to-front.md 不得包含「镜头与空间比例：」段');
 
 // 3) 默认流程（模式A/B）不得再出现必须手工填写的尺寸槽位文案
 for (const [label, text] of [...Object.entries(tasks), ['modeC', modeC]]) {
@@ -143,6 +160,11 @@ for (const task of TASKS) {
 }
 writeFileSync(join(composedDir, 'replace-product.txt'), `${modeC}\n`, 'utf8');
 composedCount += 1;
+
+// 可选环境色系适配片段：单份正文输出到 out/color-adapter-*.txt；out/composed/ 保持 73 份默认（不叠加）基线
+for (const [key, text] of Object.entries(colorAdapters)) {
+  writeFileSync(join(outDir, `color-adapter-${key}.txt`), `${text}\n`, 'utf8');
+}
 
 // 产物自检：组合数量 = 任务 × 材质 × 柜类 + 模式C 单份
 const expected = TASKS.length * STYLES.length * CABINETS.length + 1;
