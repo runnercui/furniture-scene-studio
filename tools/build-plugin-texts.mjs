@@ -1,4 +1,4 @@
-// 把任务片段、骨架、模式C提示词、4 材质片段、9 柜类片段内联进插件 index.html 的标记块。
+// 把任务片段、骨架、模式C提示词、4 材质片段、场景片段、视角片段、环境风格片段、色系适配与柜类片段内联进插件 index.html 的标记块。
 // 目的：app-bridge 节点运行时纯查表拼装，不读文件、不走网络、不调用模型。
 // 同目录相对路径脚本在 opaque origin iframe 里未经实测，所以直接内联，最稳。
 // 用法：node tools/build-plugin-texts.mjs（须先跑 tools/build-prompts.mjs，校验依赖同一套正文）
@@ -9,10 +9,12 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const promptsDir = join(root, 'prompts');
 const htmlPath = join(root, 'dist', 'dxos-plugin', 'furniture-scene-composer', 'index.html');
+const manifestPath = join(root, 'dist', 'dxos-plugin', 'furniture-scene-composer', 'canvas.nodes.json');
 
 const SLOT = '【风格片段插入位置】';
 const START = '/* === GENERATED TEXTS:START === */';
 const END = '/* === GENERATED TEXTS:END === */';
+const NEG_LABEL = '负向提示词：';
 
 // 与 build-prompts.mjs 的 payload() 完全一致：取第一个 --- 之后的正文，去 markdown 粗体。
 function payload(file) {
@@ -21,6 +23,17 @@ function payload(file) {
   const cut = lines.findIndex((line) => line.trim() === '---');
   const body = (cut >= 0 ? lines.slice(cut + 1) : lines).join('\n');
   return body.trim().replace(/\*\*/g, '');
+}
+
+// view/scene 片段必须恰好包含一行「负向提示词：」，拆成 positive / negative
+function splitNegative(text, label) {
+  const idx = text.indexOf(NEG_LABEL);
+  if (idx < 0) throw new Error(`${label} 缺少「${NEG_LABEL}」行`);
+  if (text.indexOf(NEG_LABEL, idx + 1) >= 0) throw new Error(`${label} 只能包含一条「${NEG_LABEL}」`);
+  const positive = text.slice(0, idx).trim();
+  const negative = text.slice(idx + NEG_LABEL.length).trim();
+  if (!positive || !negative) throw new Error(`${label} 的正文或负向提示词为空`);
+  return { positive, negative };
 }
 
 const SKELETON = payload('skeleton.md');
@@ -44,6 +57,32 @@ const COLOR_ADAPTERS = {
   'light-wood': payload('color-light-wood.md'),
   'solid-lacquer': payload('color-solid-lacquer.md'),
 };
+const VIEWS = {
+  auto: splitNegative(payload('view-auto.md'), 'view:auto'),
+  front: splitNegative(payload('view-front.md'), 'view:front'),
+  'front-left': splitNegative(payload('view-front-left.md'), 'view:front-left'),
+  'front-right': splitNegative(payload('view-front-right.md'), 'view:front-right'),
+};
+const SCENES = {
+  auto: splitNegative(payload('scene-auto.md'), 'scene:auto'),
+  entry: splitNegative(payload('scene-entry.md'), 'scene:entry'),
+  bedroom: splitNegative(payload('scene-bedroom.md'), 'scene:bedroom'),
+  bedside: splitNegative(payload('scene-bedside.md'), 'scene:bedside'),
+  'bed-opposite': splitNegative(payload('scene-bed-opposite.md'), 'scene:bed-opposite'),
+  'tv-wall': splitNegative(payload('scene-tv-wall.md'), 'scene:tv-wall'),
+  'sofa-side': splitNegative(payload('scene-sofa-side.md'), 'scene:sofa-side'),
+  dining: splitNegative(payload('scene-dining.md'), 'scene:dining'),
+  'plain-wall': splitNegative(payload('scene-plain-wall.md'), 'scene:plain-wall'),
+};
+const AESTHETICS = {
+  auto: splitNegative(payload('aesthetic-auto.md'), 'aesthetic:auto'),
+  'italian-minimal': splitNegative(payload('aesthetic-italian-minimal.md'), 'aesthetic:italian-minimal'),
+  cream: splitNegative(payload('aesthetic-cream.md'), 'aesthetic:cream'),
+  'wabi-sabi': splitNegative(payload('aesthetic-wabi-sabi.md'), 'aesthetic:wabi-sabi'),
+  'french-light': splitNegative(payload('aesthetic-french-light.md'), 'aesthetic:french-light'),
+  'mid-century': splitNegative(payload('aesthetic-mid-century.md'), 'aesthetic:mid-century'),
+  'new-chinese': splitNegative(payload('aesthetic-new-chinese.md'), 'aesthetic:new-chinese'),
+};
 const CABINETS = {
   'shoe-cabinet': payload('cabinet-shoe-cabinet.md'),
   'side-cabinet': payload('cabinet-side-cabinet.md'),
@@ -54,27 +93,50 @@ const CABINETS = {
   'entry-cabinet': payload('cabinet-entry-cabinet.md'),
   'side-table': payload('cabinet-side-table.md'),
   'coat-rack': payload('cabinet-coat-rack.md'),
+  'tv-console': payload('cabinet-tv-console.md'),
+  'coffee-table': payload('cabinet-coffee-table.md'),
 };
 
 // 与 canvas.nodes.json 的枚举保持一致，防止 schema 与内联文本脱节
-const MANIFEST = JSON.parse(readFileSync(join(root, 'dist', 'dxos-plugin', 'furniture-scene-composer', 'canvas.nodes.json'), 'utf8'));
+const MANIFEST = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const props = MANIFEST.nodes[0].parameters.properties;
 const sameKeys = (actual, declared) => actual.length === declared.length && declared.every((k) => actual.includes(k));
-if (!sameKeys(Object.keys(TASKS), props['task-mode'].enum.filter((v) => v !== 'replace-product'))) {
+const requireProp = (name) => {
+  if (!props[name]) throw new Error(`canvas.nodes.json 缺少参数 ${name}`);
+  return props[name];
+};
+if (!sameKeys(Object.keys(TASKS), requireProp('task-mode').enum.filter((v) => v !== 'replace-product'))) {
   throw new Error('TASKS 与 manifest task-mode 枚举不一致');
 }
-if (!sameKeys(Object.keys(MATERIALS), props['material-style'].enum)) {
+if (!sameKeys(Object.keys(MATERIALS), requireProp('material-style').enum)) {
   throw new Error('MATERIALS 与 manifest material-style 枚举不一致');
 }
-if (!sameKeys(Object.keys(COLOR_ADAPTERS), props['color-adapter'].enum.filter((v) => v !== 'none'))) {
+if (!sameKeys(Object.keys(VIEWS), requireProp('view-mode').enum)) {
+  throw new Error('VIEWS 与 manifest view-mode 枚举不一致');
+}
+if (!sameKeys(Object.keys(SCENES), requireProp('scene-space').enum)) {
+  throw new Error('SCENES 与 manifest scene-space 枚举不一致');
+}
+if (!sameKeys(Object.keys(AESTHETICS), requireProp('aesthetic-style').enum)) {
+  throw new Error('AESTHETICS 与 manifest aesthetic-style 枚举不一致');
+}
+if (!sameKeys(Object.keys(COLOR_ADAPTERS), requireProp('color-adapter').enum.filter((v) => v !== 'none'))) {
   throw new Error('COLOR_ADAPTERS 与 manifest color-adapter 枚举（除 none 外）不一致');
 }
-if (!sameKeys(Object.keys(CABINETS), props['cabinet-type'].enum)) {
+if (!sameKeys(Object.keys(CABINETS), requireProp('cabinet-type').enum)) {
   throw new Error('CABINETS 与 manifest cabinet-type 枚举不一致');
+}
+// enum 与 enumNames 长度必须一致
+for (const name of ['task-mode', 'cabinet-type', 'material-style', 'view-mode', 'scene-space', 'aesthetic-style', 'color-adapter']) {
+  const p = requireProp(name);
+  if (!Array.isArray(p.enum) || !Array.isArray(p.enumNames) || p.enum.length !== p.enumNames.length) {
+    throw new Error(`manifest ${name} 的 enum 与 enumNames 长度不一致`);
+  }
+  if (!p.enum.includes(p.default)) throw new Error(`manifest ${name} 的 default 不在 enum 中`);
 }
 
 // 用 JSON 序列化保证 JS 字符串字面量安全（换行、引号、反斜杠都转义）。
-const values = { TASKS, REPLACE_PRODUCT, SKELETON, MATERIALS, COLOR_ADAPTERS, CABINETS };
+const values = { TASKS, REPLACE_PRODUCT, SKELETON, MATERIALS, COLOR_ADAPTERS, VIEWS, SCENES, AESTHETICS, CABINETS };
 const bundle = [
   START,
   ...Object.entries(values).map(([name, value]) => `const ${name} = ${JSON.stringify(value)};`),
@@ -99,9 +161,9 @@ for (const [name, value] of Object.entries(values)) {
 
 writeFileSync(htmlPath, next, 'utf8');
 
-const chars = (obj) => Object.values(obj).reduce((a, b) => a + b.length, 0);
-const total = chars(TASKS) + REPLACE_PRODUCT.length + SKELETON.length + chars(MATERIALS) + chars(COLOR_ADAPTERS) + chars(CABINETS);
+const chars = (obj) => Object.values(obj).reduce((a, b) => a + (typeof b === 'string' ? b.length : b.positive.length + b.negative.length), 0);
+const total = chars(TASKS) + REPLACE_PRODUCT.length + SKELETON.length + chars(MATERIALS) + chars(COLOR_ADAPTERS) + chars(VIEWS) + chars(SCENES) + chars(AESTHETICS) + chars(CABINETS);
 console.log(`内联完成: ${htmlPath}`);
 console.log(`  骨架 ${SKELETON.length} + 模式A ${TASKS['new-scene'].length} + 模式B ${TASKS.rescene.length} + 模式C ${REPLACE_PRODUCT.length}`);
-console.log(`  + ${Object.keys(MATERIALS).length} 材质 ${chars(MATERIALS)} + ${Object.keys(COLOR_ADAPTERS).length} 色系适配 ${chars(COLOR_ADAPTERS)} + ${Object.keys(CABINETS).length} 柜类 ${chars(CABINETS)} = ${total} 字符`);
+console.log(`  + ${Object.keys(MATERIALS).length} 材质 ${chars(MATERIALS)} + ${Object.keys(COLOR_ADAPTERS).length} 色系适配 ${chars(COLOR_ADAPTERS)} + ${Object.keys(VIEWS).length} 视角 ${chars(VIEWS)} + ${Object.keys(SCENES).length} 场景 ${chars(SCENES)} + ${Object.keys(AESTHETICS).length} 环境风格 ${chars(AESTHETICS)} + ${Object.keys(CABINETS).length} 柜类 ${chars(CABINETS)} = ${total} 字符`);
 console.log('  重跑本脚本是幂等的：只替换标记块之间的内容。');

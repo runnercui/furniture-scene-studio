@@ -7,7 +7,7 @@
       "stateVersion": 1,
       "capabilityVersion": 2,
       "title": "家具场景工坊",
-      "description": "选择任务模式、柜类、产品表现与可选环境色系适配，自动拼装场景图像提示词，无需模型调用；把提示词连到生图卡，可交给任意图像模型出图。",
+      "description": "选择任务模式、柜类、产品表现、视角、场景、环境风格与可选环境色系适配，自动拼装场景图像提示词，无需模型调用；把提示词连到生图卡，可交给任意图像模型出图。",
       "category": "家具产品展示",
       "semanticRoles": ["transform", "data"],
       "defaultSize": { "width": 420, "height": 360 },
@@ -21,7 +21,7 @@
           "task-mode": {
             "type": "string",
             "title": "任务模式",
-            "description": "新场景洗图：一张产品图生成全新场景（默认）。同一产品换场景：主动换一套不同的空间。同场景换产品：先把场景图、再把产品图接入生图卡图片端口，此模式下柜类、产品表现与环境色系适配均不生效。",
+            "description": "新场景洗图：一张产品图生成全新场景（默认）。同一产品换场景：主动换一套不同的空间。同场景换产品：先把场景图、再把产品图接入生图卡图片端口，此模式下柜类、产品表现、视角、场景、环境风格与环境色系适配均不生效。",
             "enum": ["new-scene", "rescene", "replace-product"],
             "enumNames": ["新场景洗图", "同一产品换场景", "同场景换产品"],
             "default": "new-scene"
@@ -29,9 +29,9 @@
           "cabinet-type": {
             "type": "string",
             "title": "柜类",
-            "description": "选择要加背景的柜子类型；同场景换产品模式下不使用。隔厅柜可把产品图接第一张、俯视平面示意图接第二张到生图卡的图片端口。",
-            "enum": ["shoe-cabinet", "side-cabinet", "dining-sideboard", "chest-of-drawers", "vanity", "divider-cabinet", "entry-cabinet", "side-table", "coat-rack"],
-            "enumNames": ["鞋柜", "边柜/玄关柜", "餐边柜", "斗柜", "妆台", "隔厅柜", "门厅柜", "边几", "衣帽架"],
+            "description": "选择要加背景的家具品类；同场景换产品模式下不使用。隔厅柜可把产品图接第一张、俯视平面示意图接第二张到生图卡的图片端口；隔厅柜自带固定布局与机位，视角、场景与环境风格选择对它不生效。",
+            "enum": ["shoe-cabinet", "side-cabinet", "dining-sideboard", "chest-of-drawers", "vanity", "divider-cabinet", "entry-cabinet", "side-table", "coat-rack", "tv-console", "coffee-table"],
+            "enumNames": ["鞋柜", "边柜/玄关柜", "餐边柜", "斗柜", "妆台", "隔厅柜", "门厅柜", "边几", "衣帽架", "电视柜", "茶几"],
             "default": "shoe-cabinet"
           },
           "material-style": {
@@ -42,10 +42,34 @@
             "enumNames": ["浅色产品", "木纹产品", "木纹套色产品", "深色产品"],
             "default": "bright-white"
           },
+          "view-mode": {
+            "type": "string",
+            "title": "视角",
+            "description": "控制机位角度与产品/背景透视一致性；仅新场景洗图与同一产品换场景生效，同场景换产品与隔厅柜模式下不生效。所选视角的负向提示词会自动汇总到正文末尾。",
+            "enum": ["auto", "front", "front-left", "front-right"],
+            "enumNames": ["自动（跟随参考图，保持统一透视）", "正视角（正面平视·正透视）", "正面左侧 30°–45°（可见左侧面）", "正面右侧 30°–45°（可见右侧面）"],
+            "default": "auto"
+          },
+          "scene-space": {
+            "type": "string",
+            "title": "场景",
+            "description": "选择房间类型与摆放关系；仅新场景洗图与同一产品换场景生效，同场景换产品与隔厅柜模式下不生效。单纯背景墙场景保留一盆约1米落地绿植。所选场景的负向提示词会自动汇总到正文末尾。",
+            "enum": ["auto", "entry", "bedroom", "bedside", "bed-opposite", "tv-wall", "sofa-side", "dining", "plain-wall"],
+            "enumNames": ["自动（按产品用途匹配）", "入户门附近（玄关/门厅）", "卧室（床在背景中后景）", "卧室床边", "卧室床对面", "客厅电视背景墙", "客厅沙发边", "餐厅", "单纯背景墙（仅一盆落地绿植）"],
+            "default": "auto"
+          },
+          "aesthetic-style": {
+            "type": "string",
+            "title": "环境风格",
+            "description": "选择环境的形式语言、色域边界与约1米落地绿植（只作用于墙面、地面、门窗、灯具、软装与环境陈设，不改动产品本身的造型、颜色、材质与纹理；可与环境色系适配叠加：明度落点以色系适配为准，材质语言、冷暖色相与色域边界以本风格为准）。仅新场景洗图与同一产品换场景生效，同场景换产品与隔厅柜模式下不生效。所选风格的负向提示词会自动汇总到正文末尾。",
+            "enum": ["auto", "italian-minimal", "cream", "wabi-sabi", "french-light", "mid-century", "new-chinese"],
+            "enumNames": ["不指定（通用现代，默认）", "意式极简 / 静奢", "奶油风", "侘寂风", "法式轻奢", "中古风", "新中式 / 宋式美学"],
+            "default": "auto"
+          },
           "color-adapter": {
             "type": "string",
             "title": "环境色系适配",
-            "description": "可选叠加项，仅作用于新场景洗图与同一产品换场景：调整墙面、地面与软装的环境色阶，不改变产品固有颜色。默认「不叠加」保持 0.3.25 基础组合；同场景换产品模式下不使用。",
+            "description": "可选叠加项，仅作用于新场景洗图与同一产品换场景：只定环境明度落点、明度差与去黄/防串色程度，不改变产品固有颜色。可与「环境风格」叠加：风格管材质语言、冷暖色相与色域边界，本项只管明度落点。默认「不叠加」保持基础组合；同场景换产品模式下不使用。",
             "enum": ["none", "dark-wood", "light-wood", "solid-lacquer"],
             "enumNames": ["不叠加（默认，保持原版）", "深木色 / 深色漆（提亮环境去黄、浅亮背景）", "浅木色 / 木纹套白（浅中暖灰背景拉开色阶）", "纯实色漆（微水泥洞石肌理 + 柔和侧光过渡）"],
             "default": "none"
