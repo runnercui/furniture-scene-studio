@@ -251,6 +251,89 @@ for (const key of ['cream', 'french-light', 'mid-century', 'new-chinese', 'wabi-
   assert(aesthetics[key].positive.includes('若产品本身为木纹'), `aesthetic:${key} 缺少木纹/木色产品的环境木元素退让条件`);
 }
 
+// 4c) 0.5.2 软装品质与点缀色硬要求：
+//   · 所有涉及饰品/软装/陈设/衣物的片段都必须写明「精致、有质感、有品位」
+//   · 点缀色由「许可」改为硬要求，不得再残留许可式措辞
+//   · 衣帽架必须补开放格/台面不得空置的摆件要求，以及衣物/挂件/包袋的点缀色要求
+const QUALITY_PHRASE = '精致、有质感、有品位';
+assert(skeleton.includes(QUALITY_PHRASE), `skeleton.md 缺少软装/饰品品质总则「${QUALITY_PHRASE}」`);
+assert(skeleton.includes('色相明确'), 'skeleton.md 缺少点缀色硬要求');
+assert(tasks['rescene'].includes(QUALITY_PHRASE) && tasks['rescene'].includes('色相明确'), 'task-rescene.md 缺少品质/点缀色硬要求');
+for (const [key, v] of Object.entries(aesthetics)) {
+  assert(v.positive.includes(QUALITY_PHRASE), `aesthetic:${key} 缺少「${QUALITY_PHRASE}」`);
+  assert(v.positive.includes('色相明确'), `aesthetic:${key} 缺少点缀色硬要求`);
+  assert(v.positive.includes('场景为单纯背景墙时'), `aesthetic:${key} 缺少单纯背景墙的点缀色落位说明`);
+  assert(!/允许加入|允许少量低饱和彩色|允许酒红|允许鼠尾草绿|允许竹青|允许在/.test(v.positive), `aesthetic:${key} 仍保留许可式点缀措辞`);
+}
+for (const [key, v] of Object.entries(scenes)) {
+  assert(v.positive.includes(QUALITY_PHRASE), `scene:${key} 缺少「${QUALITY_PHRASE}」`);
+  assert(v.positive.includes('色相明确'), `scene:${key} 缺少点缀色硬要求`);
+  assert(!/可有一处低饱和|可带一处低饱和|可为低饱和彩色|允许一到两处/.test(v.positive), `scene:${key} 仍保留许可式点缀措辞`);
+}
+for (const [key, text] of Object.entries(styles)) {
+  assert(text.includes(QUALITY_PHRASE), `style:${key} 缺少「${QUALITY_PHRASE}」`);
+  assert(text.includes('色相明确'), `style:${key} 缺少点缀色硬要求`);
+  assert(!/(允许|可在|可有).{0,30}(低饱和彩色|低饱和点缀)/.test(text), `style:${key} 仍保留许可式点缀措辞`);
+}
+for (const [key, text] of Object.entries(colorAdapters)) {
+  assert(text.includes(QUALITY_PHRASE), `colorAdapter:${key} 缺少「${QUALITY_PHRASE}」`);
+  assert(text.includes('色相明确'), `colorAdapter:${key} 缺少点缀色硬要求`);
+  assert(!/允许在织物/.test(text), `colorAdapter:${key} 仍保留许可式点缀措辞`);
+}
+for (const [key, text] of Object.entries(cabinets)) {
+  assert(text.includes(QUALITY_PHRASE), `cabinet:${key} 缺少软装/饰品品质要求「${QUALITY_PHRASE}」`);
+}
+assert(cabinets['coat-rack'].includes('不得全部空置'), 'coat-rack 缺少开放格/台面不得空置的陈设要求');
+assert(cabinets['coat-rack'].includes('开放格') && cabinets['coat-rack'].includes('台面'), 'coat-rack 缺少开放格/台面陈设落位说明');
+assert(cabinets['coat-rack'].includes('低饱和点缀色') && cabinets['coat-rack'].includes('避免整套挂件全部素色'), 'coat-rack 缺少衣物/挂件/包袋的点缀色要求');
+
+// 4d) 0.5.3 日照主光、光斑枝叶投影与灯具低亮度：
+//   · 骨架新增日间光照段：晴朗日间侧窗斜射主光 + 光斑/窗框/枝叶投影 + 光斑轻扫产品底边但正面不过曝 + 灯具可开但低亮度
+//   · 产品表现/场景/色系适配全部改为「充足、明亮而有方向感的日间侧窗光」，不得再以柔和为主调
+//   · 环境风格的灯具一律由「保持关闭」改为「可亮起，低亮度暖色、不抢自然主光与产品」
+assert(skeleton.includes('日间光照：') && skeleton.includes('晴朗日间经侧窗或开口斜射入室的自然阳光'), 'skeleton.md 缺少 0.5.3 日间光照段');
+assert(skeleton.includes('斜向光斑') && skeleton.includes('枝叶') && skeleton.includes('窗框投影'), 'skeleton.md 缺少光斑/窗框/枝叶投影要求');
+assert(skeleton.includes('允许开启') && skeleton.includes('低亮度、暖色、克制的氛围辅助光') && skeleton.includes('灯罩不过曝'), 'skeleton.md 缺少灯具可开但低亮度的约束');
+assert(skeleton.includes('叶影与枝叶投影不落在产品表面'), 'skeleton.md 缺少叶影不落产品表面的约束');
+assert(!skeleton.includes('光线柔和均匀'), 'skeleton.md 不应再保留均匀柔和的光线描述');
+assert(cabinets['divider-cabinet'].includes('日间侧窗光') && cabinets['divider-cabinet'].includes('斜向光斑'), 'divider-cabinet 缺少 0.5.3 日照与光斑要求');
+for (const [key, text] of Object.entries(styles)) {
+  assert(text.includes('有方向感') && text.includes('光斑') && text.includes('枝叶'), `style:${key} 缺少有方向感侧窗光与光斑/枝叶投影要求`);
+  assert(!/柔和而有方向性|柔和而自然的日间光线|明亮的日间光线为主基调/.test(text), `style:${key} 仍以柔和光为主调`);
+}
+for (const [key, v] of Object.entries(scenes)) {
+  assert(v.positive.includes('有方向感') && v.positive.includes('光斑') && v.positive.includes('枝叶'), `scene:${key} 缺少有方向感侧窗光与光斑/枝叶投影要求`);
+  assert(!/灯具关闭|台灯关闭|柔和进入|光线柔和/.test(v.positive), `scene:${key} 仍保留关灯或柔和光措辞`);
+}
+assert(scenes['plain-wall'].positive.includes('斜向光带') && scenes['plain-wall'].positive.includes('枝叶光影'), 'scene:plain-wall 缺少无窗斜射光带与枝叶光影说明');
+assert(scenes['bedside'].negative.includes('太亮抢光') && scenes['sofa-side'].negative.includes('太亮抢光'), 'bedside/sofa-side 负向应按「太亮抢光」而非禁止开灯');
+for (const [key, v] of Object.entries(aesthetics)) {
+  assert(v.positive.includes('可亮起') && v.positive.includes('不抢自然主光与产品'), `aesthetic:${key} 缺少灯具可亮起但低亮度不抢主体的条款`);
+  assert(!v.positive.includes('保持关闭'), `aesthetic:${key} 仍保留灯具保持关闭`);
+  assert(v.positive.includes('枝叶光影') && v.positive.includes('不把叶影投在产品表面'), `aesthetic:${key} 缺少枝叶光影落位与不落产品表面的说明`);
+}
+for (const [key, text] of Object.entries(colorAdapters)) {
+  assert(text.includes('有方向感') && text.includes('光斑') && text.includes('枝叶'), `colorAdapter:${key} 缺少有方向感侧窗光与光斑/枝叶投影要求`);
+}
+
+// 4e) 0.5.4 现代简洁盆器 / 窗角必须有纱帘 / 床对面与床边区分：
+//   · 骨架新增「窗与窗帘」「落地绿植与盆器」两段总则；窗角/窗框出现即必须挂白色纱帘，无窗场景与自带构图柜类除外
+//   · 7 个环境风格的盆器选型去掉红陶/粗陶/做旧/麻绳/藤编等乡村风，改为现代简洁、有质感的哑光盆器；风格句不残留旧式盆器词
+//   · 床对面场景必须排除床头/枕头/床头柜/床头台灯等床边特征，只允许下缘露床尾，并明确不是床边
+assert(skeleton.includes('窗与窗帘：') && skeleton.includes('窗角') && skeleton.includes('白色纱帘') && skeleton.includes('不得出现完全裸露'), 'skeleton.md 缺少 0.5.4 窗角必须有纱帘条款');
+assert(skeleton.includes('落地绿植与盆器：') && skeleton.includes('微水泥盆') && skeleton.includes('不使用红陶盆') && skeleton.includes('不因本条新增植物'), 'skeleton.md 缺少 0.5.4 现代盆器条款');
+assert(scenes['plain-wall'].positive.includes('哑光釉面') && !scenes['plain-wall'].positive.includes('藤编本色'), 'scene:plain-wall 盆器描述仍偏乡村风');
+for (const [key, v] of Object.entries(aesthetics)) {
+  const line = (v.positive.match(/落地绿植：[^；]*；/) || [''])[0];
+  assert(line.includes('哑光') && !/藤编|粗陶|麻绳|做旧陶|红陶|陶土盆/.test(line), `aesthetic:${key} 的盆器仍是乡村或旧式描述`);
+}
+for (const key of ['cream', 'french-light', 'italian-minimal', 'mid-century', 'new-chinese', 'wabi-sabi']) {
+  assert(aesthetics[key].positive.includes('白色纱帘'), `aesthetic:${key} 缺少与骨架一致的纱帘描述`);
+}
+assert(scenes['bed-opposite'].positive.includes('不是床边') && scenes['bed-opposite'].positive.includes('床头板、枕头、床头柜或床头台灯') && scenes['bed-opposite'].positive.includes('最前景下缘'), 'scene:bed-opposite 缺少与床边场景的区分');
+assert(scenes['bed-opposite'].negative.includes('不要做成床边场景') && scenes['bed-opposite'].negative.includes('床头板'), 'scene:bed-opposite 负向缺少床边特征排除');
+assert(scenes['bedside'].positive.includes('床头、枕头、床头板') && scenes['bedside'].positive.includes('床体一侧'), 'scene:bedside 应保留床边特征以与床对面区分');
+
 // ---------- 组装 ----------
 const dividerCabinet = cabinets[DIVIDER_KEY];
 function compose({ task = DEFAULT_TASK, style = DEFAULT_STYLE, scene = DEFAULT_SCENE, view = DEFAULT_VIEW, aesthetic = DEFAULT_AESTHETIC, adapter = DEFAULT_ADAPTER, cabinet }) {
