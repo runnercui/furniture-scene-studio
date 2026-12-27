@@ -90,6 +90,7 @@ const AESTHETICS = {
   'french-light': splitNegative(payload('aesthetic-french-light.md'), 'aesthetic:french-light'),
   'mid-century': splitNegative(payload('aesthetic-mid-century.md'), 'aesthetic:mid-century'),
   'new-chinese': splitNegative(payload('aesthetic-new-chinese.md'), 'aesthetic:new-chinese'),
+  'warm-walnut': splitNegative(payload('aesthetic-warm-walnut.md'), 'aesthetic:warm-walnut'),
 };
 const CABINETS = {
   'shoe-cabinet': payload('cabinet-shoe-cabinet.md'),

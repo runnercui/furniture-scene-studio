@@ -81,6 +81,7 @@ const AESTHETICS = [
   { key: 'french-light', file: 'aesthetic-french-light.md' },
   { key: 'mid-century', file: 'aesthetic-mid-century.md' },
   { key: 'new-chinese', file: 'aesthetic-new-chinese.md' },
+  { key: 'warm-walnut', file: 'aesthetic-warm-walnut.md' },
 ];
 
 // 环境色系适配片段：模式 A 可选叠加；模式 B/C 不参与，隔厅柜仍可叠加
@@ -174,7 +175,7 @@ assert(STYLES.length === 4, `材质片段应为 4 个，实际 ${STYLES.length}`
 assert(VIEWS.length === 4, `视角片段应为 4 个，实际 ${VIEWS.length}`);
 assert(SET_VIEWS.length === 4, `成套视角片段应为 4 个，实际 ${SET_VIEWS.length}`);
 assert(SCENES.length === 9, `场景片段应为 9 个，实际 ${SCENES.length}`);
-assert(AESTHETICS.length === 7, `环境风格片段应为 7 个（自动 + 6 风格），实际 ${AESTHETICS.length}`);
+assert(AESTHETICS.length === 8, `环境风格片段应为 8 个（自动 + 7 风格），实际 ${AESTHETICS.length}`);
 assert(COLOR_ADAPTERS.length === 3, `环境色系适配片段应为 3 个，实际 ${COLOR_ADAPTERS.length}`);
 assert(CABINETS.length === 11, `柜类片段应为 11 个，实际 ${CABINETS.length}`);
 assert(TASKS.length === 1, `默认任务片段（仅模式A）应为 1 个，实际 ${TASKS.length}`);
@@ -298,7 +299,7 @@ for (const [key, v] of Object.entries(colorAdapters)) {
   assert(v.includes('本片段不覆盖所选环境风格'), `colorAdapter:${key} 缺少与风格的分工句`);
 }
 //   · 木纹/木色产品在默认木地板或木饰面的风格里必须有退让条件
-for (const key of ['cream', 'french-light', 'mid-century', 'new-chinese', 'wabi-sabi', 'italian-minimal']) {
+for (const key of ['cream', 'french-light', 'mid-century', 'new-chinese', 'wabi-sabi', 'italian-minimal', 'warm-walnut']) {
   assert(aesthetics[key].positive.includes('若产品本身为木纹'), `aesthetic:${key} 缺少木纹/木色产品的环境木元素退让条件`);
 }
 
@@ -377,7 +378,7 @@ for (const [key, v] of Object.entries(aesthetics)) {
   const line = (v.positive.match(/落地绿植：[^；]*；/) || [''])[0];
   assert(line.includes('哑光') && !/藤编|粗陶|麻绳|做旧陶|红陶|陶土盆/.test(line), `aesthetic:${key} 的盆器仍是乡村或旧式描述`);
 }
-for (const key of ['cream', 'french-light', 'italian-minimal', 'mid-century', 'new-chinese', 'wabi-sabi']) {
+for (const key of ['cream', 'french-light', 'italian-minimal', 'mid-century', 'new-chinese', 'wabi-sabi', 'warm-walnut']) {
   assert(aesthetics[key].positive.includes('白色纱帘'), `aesthetic:${key} 缺少与骨架一致的纱帘描述`);
 }
 assert(scenes['bed-opposite'].positive.includes('不是床边') && scenes['bed-opposite'].positive.includes('床头板、枕头、床头柜或床头台灯') && scenes['bed-opposite'].positive.includes('最前景下缘'), 'scene:bed-opposite 缺少与床边场景的区分');
@@ -471,6 +472,39 @@ assert(setViews['front-right'].positive.includes('位于画面右边的那块右
 assert(cabinets['tv-console'].includes('高低组合（高柜—矮电视柜—高柜）') && cabinets['tv-console'].includes('不削低或移除高柜'), 'cabinet:tv-console 缺少高低组合按参考图保留的规则');
 assert(cabinets['tv-console'].includes('不把悬空款改成落地款或反之') && cabinets['tv-console'].includes('高柜之间的中段矮柜上方'), 'cabinet:tv-console 缺少支撑方式/居中电视组合规则');
 assert(!cabinets['tv-console'].includes('电视柜通常为低矮横向体量'), 'cabinet:tv-console 不应再用固定低矮单品口径压组合式电视柜');
+
+// 4j) 0.7.0 暖调胡桃木·轻奢环境风格 + 光学质感与氛围：
+//   · 新风格只作用于环境，含胡桃木饰面/退让条款/低饱和暖调点缀/现代哑光盆器/完整负向
+assert(aesthetics['warm-walnut'].positive.includes('通顶胡桃木饰面') && aesthetics['warm-walnut'].positive.includes('竖向直纹') && aesthetics['warm-walnut'].positive.includes('哑光或缎面清漆'), 'aesthetic:warm-walnut 缺少胡桃木饰面硬装描述');
+assert(aesthetics['warm-walnut'].positive.includes('若产品本身为木纹') && aesthetics['warm-walnut'].positive.includes('明度差或纹理方向差'), 'aesthetic:warm-walnut 缺少木纹/深色产品的木饰面退让与明度差/纹理方向差条款');
+assert(aesthetics['warm-walnut'].positive.includes('低饱和暖调点缀色') && aesthetics['warm-walnut'].positive.includes('面积合计不超过画面约一成'), 'aesthetic:warm-walnut 缺少低饱和暖调点缀色面积约束');
+assert(aesthetics['warm-walnut'].positive.includes('拉丝古铜') && aesthetics['warm-walnut'].positive.includes('细窄方向性高光'), 'aesthetic:warm-walnut 缺少金属克制高光描述');
+assert(aesthetics['warm-walnut'].positive.includes('深色石质直筒盆') && aesthetics['warm-walnut'].positive.includes('不把叶影投在产品表面'), 'aesthetic:warm-walnut 缺少现代盆器/叶影落位约束');
+for (const kw of ['欧式古典', '亮面香槟金', '水晶吊灯', '冷灰冷白', '糖果色', '做旧', '同色胡桃木饰面', '淹没串色', '加到产品本身', '柜顶、格内或台面', '塑料假绿', '改变产品本身的颜色、材质或纹理']) {
+  assert(aesthetics['warm-walnut'].negative.includes(kw), `aesthetic:warm-walnut 负向缺少「${kw}」`);
+}
+//   · 骨架光学质感段：独立段落、位于日间光照与镜头比例之间，涵盖材质差异/受控反射/折射/接触阴影/纵深与负向
+const opticalLine = skeleton.split('\n').find((l) => l.trim().startsWith('光学质感与氛围：'));
+assert(opticalLine, 'skeleton.md 缺少「光学质感与氛围：」段落');
+const optical = opticalLine.trim();
+assert(optical.length >= 180 && optical.length <= 320, `骨架光学段长度 ${optical.length} 超出紧凑区间 180–320`);
+assert(skeleton.indexOf('日间光照：') < skeleton.indexOf('光学质感与氛围：') && skeleton.indexOf('光学质感与氛围：') < skeleton.indexOf('镜头与空间比例：'), '骨架光学段应位于日间光照之后、镜头与空间比例之前');
+for (const kw of ['吸光', '半哑柔光', '清透', '高光与倒影沿主光方向', '柔和、受控', '保留材质本色与纹理', '轻微折射位移', '弯月面高光', '接触阴影', '缝隙遮蔽', '背光侧略冷暗', '纵深', '均匀 CG 反光', '全哑平涂', '雾蒙低对比', '过度泛光', '强 HDR']) {
+  assert(optical.includes(kw), `骨架光学段缺少「${kw}」`);
+}
+const opticalKeywordsByStyle = {
+  'bright-white': ['漫反射高光', '淡淡窗光映带', '不出现镜面亮斑'],
+  'natural-wood': ['缎面清漆的柔和反光带', '沿木纹走向', '不出现塑料式镜面反光'],
+  'wood-two-tone': ['缎面清漆的柔和反光带', '两区反光性格', '高光不串区'],
+  'dark-modern': ['受控高光', '不整片镜面反光', '不死黑无层次'],
+};
+for (const [key, kws] of Object.entries(opticalKeywordsByStyle)) {
+  for (const kw of kws) assert(styles[key].includes(kw), `style:${key} 缺少光学质感句「${kw}」`);
+}
+assert(modeB.includes('反射克制真实') && modeB.includes('轻微折射') && modeB.includes('实心塑料玻璃感'), `${MODE_B_FILE} 缺少反射/折射/玻璃质感约束`);
+assert(modeC.includes('通透、透射与轻微折射') && modeC.includes('不遮盖产品结构线'), `${MODE_C_FILE} 缺少通透/透射/折射约束`);
+//   · 去重后品质总则仍覆盖全部片段，但骨架只保留一次品质短语，避免默认正文重复堆叠
+assert(skeleton.split(QUALITY_PHRASE).length - 1 === 1, 'skeleton.md 的品质短语应去重为 1 处');
 
 // ---------- 组装 ----------
 const dividerCabinet = cabinets[DIVIDER_KEY];
@@ -601,7 +635,7 @@ for (const [key, text] of Object.entries(colorAdapters)) {
 const expected = TASKS.length * STYLES.length * CABINETS.length + 2;
 assert(composedCount === expected, `默认基线数量 ${composedCount} != 预期 ${expected}`);
 
-// 5) 全组合虚拟遍历校验（模式A × 材质 × 场景 × 视角 × 环境风格 × 色系适配 × 柜类 = 44352）
+// 5) 全组合虚拟遍历校验（模式A × 材质 × 场景 × 视角 × 环境风格 × 色系适配 × 柜类 = 50688）
 const adapterKeys = ['none', ...Object.keys(colorAdapters)];
 const aestheticKeys = Object.keys(aesthetics);
 let comboCount = 0;
@@ -649,7 +683,7 @@ for (const task of TASKS) {
     }
   }
 }
-assert(comboCount === 44352, `全组合数 ${comboCount} != 44352`);
+assert(comboCount === 50688, `全组合数 ${comboCount} != 50688`);
 // 模式B / 模式C 独立性：都不包含任何场景/视角/负向标签/材质/柜类正文
 assert(!modeB.includes(NEG_LABEL), 'task-restyle.md 不应含负向提示词标签');
 assert(!modeC.includes(NEG_LABEL), 'reuse-scene.md 不应含负向提示词标签');
@@ -732,6 +766,13 @@ for (const s of sampleSets) {
 }
 assert(setFullCount === sampleSets.length * STYLES.length * SCENES.length * SET_VIEWS.length * AESTHETICS.length * adapterKeysAll.length, '成套代表性组合全文校验数量不符');
 
+// 6) 0.7.0 字符预算：新增风格与光学质感段后仍保持提示词紧凑，超限即构建失败
+const CHAR_BUDGET = { modeA: 9000, modeSet: 12000, modeB: 2000, modeC: 2000 };
+assert(maxLen <= CHAR_BUDGET.modeA, `模式A单件正文最长 ${maxLen} 字符，超过预算 ${CHAR_BUDGET.modeA}`);
+assert(setMaxLen <= CHAR_BUDGET.modeSet, `成套正文最长 ${setMaxLen} 字符，超过预算 ${CHAR_BUDGET.modeSet}`);
+assert(modeB.length <= CHAR_BUDGET.modeB, `模式B（同款洗图）${modeB.length} 字符，超过预算 ${CHAR_BUDGET.modeB}`);
+assert(modeC.length <= CHAR_BUDGET.modeC, `模式C（同场景换产品）${modeC.length} 字符，超过预算 ${CHAR_BUDGET.modeC}`);
+
 console.log('构建校验：通过（key 完整 · 无残留占位符 · 共用段落逐字一致 · 无手工尺寸槽位 · 场景/视角/环境风格/成套规则负向提示词汇总位置正确）\n');
 console.log('字符数（骨架 / 材质片段 / 默认模式A不含柜类）');
 console.log('风格'.padEnd(16), '骨架'.padStart(6), '片段'.padStart(6), '合计'.padStart(6));
@@ -745,6 +786,7 @@ console.log(`场景 ${SCENES.length} 个（${SCENES.map((s) => s.key).join('/')}
 console.log(`全组合虚拟校验（单件）: ${comboCount} 种（模式A任务 ${TASKS.length} × 材质 ${STYLES.length} × 场景 ${SCENES.length} × 视角 ${VIEWS.length} × 环境风格 ${AESTHETICS.length} × 色系 ${adapterKeys.length} × 柜类 ${CABINETS.length}），正文长度 ${minLen}–${maxLen} 字符`);
 const setComboSymbolic = COMPANION_TYPE_KEYS.length * COMPANION_TYPE_KEYS.length * (1 + COMPANION_TYPE_KEYS.length) * STYLES.length * SCENES.length * SET_VIEWS.length * AESTHETICS.length * adapterKeysAll.length;
 console.log(`成套组合校验: 角色槽位 ${roleAll.length} 种（主产品 ${COMPANION_TYPE_KEYS.length} × 配套一 ${COMPANION_TYPE_KEYS.length} × 配套二含无 ${1 + COMPANION_TYPE_KEYS.length}），全文抽样 ${setFullCount} 种（${sampleSets.length} 组角色 × 材质 ${STYLES.length} × 场景 ${SCENES.length} × 成套视角 ${SET_VIEWS.length} × 环境风格 ${AESTHETICS.length} × 色系 ${adapterKeysAll.length}），正文长度 ${setMinLen}–${setMaxLen} 字符；符号组合总量 ${setComboSymbolic} 种`);
+console.log(`字符预算: 模式A 最长 ${maxLen}/${CHAR_BUDGET.modeA} 字符 · 成套 最长 ${setMaxLen}/${CHAR_BUDGET.modeSet} 字符 · 模式B ${modeB.length}/${CHAR_BUDGET.modeB} 字符 · 模式C ${modeC.length}/${CHAR_BUDGET.modeC} 字符`);
 console.log(`默认基线: ${composedCount} 份（模式A 任务 ${TASKS.length} × 材质 ${STYLES.length} × 柜类 ${CABINETS.length} + 同款洗图 1 份 + 模式C 1 份，自动场景/自动视角/不指定风格/不叠加色系适配；成套生成不落全量成品，仅产出片段单份供核对）`);
 console.log(`成品目录: ${outDir}`);
 console.log(`组合目录: ${composedDir}`);

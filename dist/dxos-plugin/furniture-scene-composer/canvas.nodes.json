@@ -78,8 +78,8 @@
             "type": "string",
             "title": "环境风格",
             "description": "选择环境的形式语言、色域边界与约1米落地绿植（只作用于墙面、地面、门窗、灯具、软装与环境陈设，不改动产品本身的造型、颜色、材质与纹理；可与环境色系适配叠加：明度落点以色系适配为准，材质语言、冷暖色相与色域边界以本风格为准）。新场景生成与成套生成生效，同款洗图、同场景换产品与隔厅柜不生效。所选风格的负向提示词会自动汇总到正文末尾。",
-            "enum": ["auto", "italian-minimal", "cream", "wabi-sabi", "french-light", "mid-century", "new-chinese"],
-            "enumNames": ["不指定（通用现代，默认）", "意式极简 / 静奢", "奶油风", "侘寂风", "法式轻奢", "中古风", "新中式 / 宋式美学"],
+            "enum": ["auto", "italian-minimal", "cream", "wabi-sabi", "french-light", "mid-century", "new-chinese", "warm-walnut"],
+            "enumNames": ["不指定（通用现代，默认）", "意式极简 / 静奢", "奶油风", "侘寂风", "法式轻奢", "中古风", "新中式 / 宋式美学", "暖调胡桃木 · 轻奢"],
             "default": "auto"
           },
           "color-adapter": {
