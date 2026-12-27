@@ -1,14 +1,14 @@
-// 0.5.0：组装 prompts/ 下的任务片段、通用骨架、材质表现片段、场景片段、视角片段、环境风格片段、可选环境色系适配与柜类片段，产出：
-//   1. prompts/out/{material}.txt                                模式A（新场景洗图）· 材质成品（默认自动场景 + 自动视角 + 不指定风格）
+// 0.5.6：组装 prompts/ 下的任务片段、通用骨架、材质表现片段、场景片段、视角片段、环境风格片段、可选环境色系适配与柜类片段，产出：
+//   1. prompts/out/{material}.txt                                模式A（新场景生成）· 材质成品（默认自动场景 + 自动视角 + 不指定风格）
 //   2. prompts/out/composed/new-scene__{material}__{cabinet}.txt 模式A 默认组合（自动场景/自动视角/不指定风格/不叠加适配）
-//   3. prompts/out/composed/rescene__{material}__{cabinet}.txt   模式B 默认组合
+//   3. prompts/out/composed/restyle.txt                          模式B（同款洗图，单图自包含）
 //   4. prompts/out/composed/replace-product.txt                  模式C（同场景换产品，双图自包含）
 //   5. prompts/out/view-{key}.txt / scene-{key}.txt / aesthetic-{key}.txt  视角/场景/环境风格片段单份正文（含各自负向提示词）
 //   6. prompts/out/color-adapter-{key}.txt                       可选环境色系适配片段单份正文（默认不叠加）
 // 用法：node tools/build-prompts.mjs
 // 插件运行时拼装逻辑由 tools/build-plugin-texts.mjs 内联进 index.html。
 // 不进构建的文件：reuse-scene-sized.md（高级可选·精确尺寸版）、rotate-to-front.md（独立任务）、cover-rotate-to-front.md。
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -20,13 +20,15 @@ const composedDir = join(outDir, 'composed');
 const SLOT = '【风格片段插入位置】';
 const NEG_LABEL = '负向提示词：';
 
-// 模式 A / B：任务片段 → 骨架〔材质片段插在末尾〕→ 场景 → 视角 → 环境风格 → 可选色系适配 → 柜类 → 汇总负向提示词
+// 模式 A：任务片段 → 骨架〔材质片段插在末尾〕→ 场景 → 视角 → 环境风格 → 可选色系适配 → 柜类 → 汇总负向提示词
 const TASKS = [
   { key: 'new-scene', file: 'task-new-scene.md' },
-  { key: 'rescene', file: 'task-rescene.md' },
 ];
 
-// 模式 C：自包含双图提示词，不拼骨架/材质/场景/视角/适配/柜类
+// 模式 B（同款洗图）：单图自包含提示词，不拼骨架/材质/场景/视角/环境风格/色系适配/柜类
+const MODE_B_FILE = 'task-restyle.md';
+
+// 模式 C：自包含双图提示词，不拼骨架/材质/场景/视角/环境风格/色系适配/柜类
 const MODE_C_FILE = 'reuse-scene.md';
 
 // 材质表现（色系）片段：与任务正交
@@ -37,7 +39,7 @@ const STYLES = [
   { key: 'wood-two-tone', file: 'style-wood-two-tone.md' },
 ];
 
-// 场景片段：房间类型与摆放关系，模式 A/B 使用；自带负向提示词行
+// 场景片段：房间类型与摆放关系，模式 A 使用；自带负向提示词行
 const SCENES = [
   { key: 'auto', file: 'scene-auto.md' },
   { key: 'entry', file: 'scene-entry.md' },
@@ -50,7 +52,7 @@ const SCENES = [
   { key: 'plain-wall', file: 'scene-plain-wall.md' },
 ];
 
-// 视角片段：机位角度与产品/背景透视一致性，模式 A/B 使用；自带负向提示词行
+// 视角片段：机位角度与产品/背景透视一致性，模式 A 使用；自带负向提示词行
 const VIEWS = [
   { key: 'auto', file: 'view-auto.md' },
   { key: 'front', file: 'view-front.md' },
@@ -58,7 +60,7 @@ const VIEWS = [
   { key: 'front-right', file: 'view-front-right.md' },
 ];
 
-// 环境风格片段（0.5.0）：形式语言、色域边界与落地绿植，模式 A/B 使用；自带负向提示词行
+// 环境风格片段（0.5.0）：形式语言、色域边界与落地绿植，模式 A 使用；自带负向提示词行
 const AESTHETICS = [
   { key: 'auto', file: 'aesthetic-auto.md' },
   { key: 'italian-minimal', file: 'aesthetic-italian-minimal.md' },
@@ -69,7 +71,7 @@ const AESTHETICS = [
   { key: 'new-chinese', file: 'aesthetic-new-chinese.md' },
 ];
 
-// 环境色系适配片段：模式 A/B 可选叠加；模式 C 不参与，隔厅柜仍可叠加
+// 环境色系适配片段：模式 A 可选叠加；模式 B/C 不参与，隔厅柜仍可叠加
 const COLOR_ADAPTERS = [
   { key: 'dark-wood', file: 'color-dark-wood.md' },
   { key: 'light-wood', file: 'color-light-wood.md' },
@@ -144,7 +146,8 @@ assert(SCENES.length === 9, `场景片段应为 9 个，实际 ${SCENES.length}`
 assert(AESTHETICS.length === 7, `环境风格片段应为 7 个（自动 + 6 风格），实际 ${AESTHETICS.length}`);
 assert(COLOR_ADAPTERS.length === 3, `环境色系适配片段应为 3 个，实际 ${COLOR_ADAPTERS.length}`);
 assert(CABINETS.length === 11, `柜类片段应为 11 个，实际 ${CABINETS.length}`);
-assert(TASKS.length === 2, `默认任务片段（模式A/B）应为 2 个，实际 ${TASKS.length}`);
+assert(TASKS.length === 1, `默认任务片段（仅模式A）应为 1 个，实际 ${TASKS.length}`);
+assert(TASKS[0].key === 'new-scene', '模式 A 任务 key 应为 new-scene');
 
 const skeleton = payload('skeleton.md');
 assert(skeleton.includes(SLOT), `skeleton.md 缺少 ${SLOT} 占位符`);
@@ -157,6 +160,7 @@ const cabinets = Object.fromEntries(CABINETS.map(({ key, file }) => [key, payloa
 const views = Object.fromEntries(VIEWS.map(({ key, file }) => [key, splitNegative(payload(file), `view:${key}`)]));
 const scenes = Object.fromEntries(SCENES.map(({ key, file }) => [key, splitNegative(payload(file), `scene:${key}`)]));
 const aesthetics = Object.fromEntries(AESTHETICS.map(({ key, file }) => [key, splitNegative(payload(file), `aesthetic:${key}`)]));
+const modeB = payload(MODE_B_FILE);
 const modeC = payload(MODE_C_FILE);
 
 // 1) 任何片段正文都不允许残留未替换占位符（骨架里的 SLOT 除外，它由组装逻辑替换）
@@ -168,6 +172,7 @@ for (const [label, text] of [
   ...Object.entries(views).map(([k, v]) => [`view:${k}`, `${v.positive}\n${v.negative}`]),
   ...Object.entries(scenes).map(([k, v]) => [`scene:${k}`, `${v.positive}\n${v.negative}`]),
   ...Object.entries(aesthetics).map(([k, v]) => [`aesthetic:${k}`, `${v.positive}\n${v.negative}`]),
+  [`modeB:${MODE_B_FILE}`, modeB],
   [`modeC:${MODE_C_FILE}`, modeC],
 ]) {
   assert(!/[【】]/.test(text), `${label} 正文残留了 【】 占位符或未替换标记`);
@@ -184,6 +189,7 @@ for (const [label, text] of [
   ...Object.entries(cabinets).map(([k, v]) => [`cabinet:${k}`, v]),
   ...Object.entries(aesthetics).map(([k, v]) => [`aesthetic:${k}`, v.positive]),
   ['skeleton', skeleton.replace(SLOT, '')],
+  ['modeB', modeB],
   ['modeC', modeC],
 ]) {
   assert(!text.includes(NEG_LABEL), `${label} 不应包含「${NEG_LABEL}」（负向提示词只允许放在视角/场景/环境风格片段，由构建统一汇总到末尾）`);
@@ -203,16 +209,18 @@ for (const file of [MODE_C_FILE, 'rotate-to-front.md']) {
   assert(payload(file).includes(vision), `${file} 的摄影语言段与 skeleton.md 不一致（要求逐字相同）`);
 }
 
-const protection = paragraph(skeleton, '严格保持产品本身完全不变：').replace('与参考图一致', '与图2一致');
+const protectionBase = paragraph(skeleton, '严格保持产品本身完全不变：');
+const protection = protectionBase.replace('与参考图一致', '与图2一致');
 assert(modeC.includes(protection), `${MODE_C_FILE} 的产品保护段与 skeleton.md 不一致（只允许「与参考图一致」→「与图2一致」一处替换）`);
+assert(modeB.includes(protectionBase), `${MODE_B_FILE} 的产品保护段与 skeleton.md 不一致（单图要求逐字相同）`);
 
 // 新增的镜头与空间比例段只允许在骨架（模式A/B）里，模式C 与转正面必须保持焦距服从原图
 assert(skeleton.includes('镜头与空间比例：'), 'skeleton.md 缺少「镜头与空间比例：」段落');
 assert(!modeC.includes('镜头与空间比例：'), 'reuse-scene.md 不得包含「镜头与空间比例：」段');
 assert(!payload('rotate-to-front.md').includes('镜头与空间比例：'), 'rotate-to-front.md 不得包含「镜头与空间比例：」段');
 
-// 3) 默认流程（模式A/B）不得再出现必须手工填写的尺寸槽位文案
-for (const [label, text] of [...Object.entries(tasks), ['modeC', modeC]]) {
+// 3) 默认流程（模式A）不得再出现必须手工填写的尺寸槽位文案
+for (const [label, text] of [...Object.entries(tasks), ['modeB', modeB], ['modeC', modeC]]) {
   assert(!/实际宽度|实际高度|宽度倍数|高度倍数/.test(text), `${label} 仍含手工尺寸/倍率槽位文案`);
 }
 
@@ -258,7 +266,6 @@ for (const key of ['cream', 'french-light', 'mid-century', 'new-chinese', 'wabi-
 const QUALITY_PHRASE = '精致、有质感、有品位';
 assert(skeleton.includes(QUALITY_PHRASE), `skeleton.md 缺少软装/饰品品质总则「${QUALITY_PHRASE}」`);
 assert(skeleton.includes('色相明确'), 'skeleton.md 缺少点缀色硬要求');
-assert(tasks['rescene'].includes(QUALITY_PHRASE) && tasks['rescene'].includes('色相明确'), 'task-rescene.md 缺少品质/点缀色硬要求');
 for (const [key, v] of Object.entries(aesthetics)) {
   assert(v.positive.includes(QUALITY_PHRASE), `aesthetic:${key} 缺少「${QUALITY_PHRASE}」`);
   assert(v.positive.includes('色相明确'), `aesthetic:${key} 缺少点缀色硬要求`);
@@ -334,6 +341,24 @@ assert(scenes['bed-opposite'].positive.includes('不是床边') && scenes['bed-o
 assert(scenes['bed-opposite'].negative.includes('不要做成床边场景') && scenes['bed-opposite'].negative.includes('床头板'), 'scene:bed-opposite 负向缺少床边特征排除');
 assert(scenes['bedside'].positive.includes('床头、枕头、床头板') && scenes['bedside'].positive.includes('床体一侧'), 'scene:bedside 应保留床边特征以与床对面区分');
 
+// 4f) 0.5.6 模式 B（同款洗图，单图自包含）：
+//   · 保持主产品与空间构图不变；更换主产品以外所有物品的款式/材质/颜色；可调整墙地/护墙板等饰面
+//   · 位置/数量/前后遮挡关系保持，轮廓尺度接近；光线方向/明暗关系/色温基调保持
+//   · 品质「精致、有质感、有品位」+ 款式丰富 + 饱和度不要太高（不沿用「色相明确/一到两处」硬要求）
+assert(modeB.includes('同款洗图'), `${MODE_B_FILE} 缺少「同款洗图」任务说明`);
+assert(modeB.includes('保持画面中的主要家具产品') && modeB.includes('整体空间构图不变'), `${MODE_B_FILE} 缺少主产品与空间构图锁定`);
+assert(modeB.includes('不给主产品换色、换材质或换款'), `${MODE_B_FILE} 缺少主产品不换色/材质/款约束`);
+assert(modeB.includes('机位、相机高度、焦距、透视、朝向、画幅比例和取景范围与原图一致'), `${MODE_B_FILE} 缺少机位/透视/画幅锁定`);
+assert(modeB.includes('房间的空间格局、吊顶结构与高度、门窗洞口的位置、尺寸和轮廓保持不变'), `${MODE_B_FILE} 缺少房间/吊顶/门窗洞口结构位置锁定`);
+assert(modeB.includes('墙体材质与颜色、地面材质与颜色、护墙板款式'), `${MODE_B_FILE} 缺少可调整硬装饰面范围`);
+assert(modeB.includes('位置、数量、前后遮挡关系保持不变') && modeB.includes('轮廓尺度与原物品接近'), `${MODE_B_FILE} 缺少位置/数量/遮挡/轮廓尺度约束`);
+assert(modeB.includes('主产品上原有的可替换物件') && modeB.includes('受力关系') && modeB.includes('不遮挡主产品的关键结构'), `${MODE_B_FILE} 缺少主产品上可替换物件的保留规则`);
+assert(modeB.includes('光线方向') && modeB.includes('明暗关系') && modeB.includes('色温基调'), `${MODE_B_FILE} 缺少光线/明暗/色温锁定`);
+assert(modeB.includes(QUALITY_PHRASE), `${MODE_B_FILE} 缺少「${QUALITY_PHRASE}」`);
+assert(modeB.includes('丰富多样') && modeB.includes('不要雷同'), `${MODE_B_FILE} 缺少款式丰富/不雷同要求`);
+assert(modeB.includes('饱和度不要太高') && !modeB.includes('色相明确') && !modeB.includes('一到两处低饱和彩色点缀'), `${MODE_B_FILE} 饱和度要求应为「不要太高」而非硬性点缀色要求`);
+assert(!modeB.includes('同一产品换场景') && !/rescene/.test(modeB), `${MODE_B_FILE} 不应残留旧模式 B 语义`);
+
 // ---------- 组装 ----------
 const dividerCabinet = cabinets[DIVIDER_KEY];
 function compose({ task = DEFAULT_TASK, style = DEFAULT_STYLE, scene = DEFAULT_SCENE, view = DEFAULT_VIEW, aesthetic = DEFAULT_AESTHETIC, adapter = DEFAULT_ADAPTER, cabinet }) {
@@ -353,6 +378,10 @@ function compose({ task = DEFAULT_TASK, style = DEFAULT_STYLE, scene = DEFAULT_S
 
 mkdirSync(outDir, { recursive: true });
 mkdirSync(composedDir, { recursive: true });
+// 0.5.6 移除旧模式 B（rescene 组合 22 份）；新同款洗图为单图自包含，不再按材质×柜类展开
+for (const name of readdirSync(composedDir)) {
+  if (/^rescene__.*\.txt$/.test(name)) unlinkSync(join(composedDir, name));
+}
 
 // 单份视角/场景片段正文（含负向提示词，供人工核对）
 for (const { key } of VIEWS) {
@@ -377,7 +406,7 @@ for (const { key: styleKey } of STYLES) {
   writeFileSync(join(outDir, `${styleKey}.txt`), `${parts.join('\n\n')}\n`, 'utf8');
 }
 
-// 73 份默认基线（自动场景 / 自动视角 / 不叠加色系适配）——沿用原文件名，直接覆盖，不整目录清空
+// 默认基线（自动场景 / 自动视角 / 不指定风格 / 不叠加色系适配）——沿用原文件名，直接覆盖，不整目录清空
 const baselineFiles = new Set();
 let composedCount = 0;
 for (const task of TASKS) {
@@ -390,6 +419,9 @@ for (const task of TASKS) {
     }
   }
 }
+writeFileSync(join(composedDir, 'restyle.txt'), `${modeB}\n`, 'utf8');
+baselineFiles.add('restyle.txt');
+composedCount += 1;
 writeFileSync(join(composedDir, 'replace-product.txt'), `${modeC}\n`, 'utf8');
 baselineFiles.add('replace-product.txt');
 composedCount += 1;
@@ -398,11 +430,11 @@ for (const [key, text] of Object.entries(colorAdapters)) {
   writeFileSync(join(outDir, `color-adapter-${key}.txt`), `${text}\n`, 'utf8');
 }
 
-// 产物自检：默认基线数量 = 任务 × 材质 × 柜类 + 模式C 单份
-const expected = TASKS.length * STYLES.length * CABINETS.length + 1;
+// 产物自检：默认基线数量 = 模式A任务 × 材质 × 柜类 + 同款洗图 1 份 + 模式C 1 份
+const expected = TASKS.length * STYLES.length * CABINETS.length + 2;
 assert(composedCount === expected, `默认基线数量 ${composedCount} != 预期 ${expected}`);
 
-// 5) 全组合虚拟遍历校验（任务A/B × 材质 × 场景 × 视角 × 环境风格 × 色系适配 × 柜类 = 88704）
+// 5) 全组合虚拟遍历校验（模式A × 材质 × 场景 × 视角 × 环境风格 × 色系适配 × 柜类 = 44352）
 const adapterKeys = ['none', ...Object.keys(colorAdapters)];
 const aestheticKeys = Object.keys(aesthetics);
 let comboCount = 0;
@@ -450,12 +482,16 @@ for (const task of TASKS) {
     }
   }
 }
-assert(comboCount === 88704, `全组合数 ${comboCount} != 88704`);
-// 模式C 独立性：不包含任何场景/视角/负向标签/材质/柜类正文
+assert(comboCount === 44352, `全组合数 ${comboCount} != 44352`);
+// 模式B / 模式C 独立性：都不包含任何场景/视角/负向标签/材质/柜类正文
+assert(!modeB.includes(NEG_LABEL), 'task-restyle.md 不应含负向提示词标签');
 assert(!modeC.includes(NEG_LABEL), 'reuse-scene.md 不应含负向提示词标签');
-for (const t of [...Object.values(views).map((v) => v.positive), ...Object.values(scenes).map((s) => s.positive), ...Object.values(aesthetics).map((a) => a.positive), ...Object.values(cabinets).map((c) => c.trim())]) {
-  assert(!modeC.includes(t), 'reuse-scene.md 不应拼入场景/视角/环境风格/柜类正文');
+for (const t of [...Object.values(styles), ...Object.values(views).map((v) => v.positive), ...Object.values(scenes).map((s) => s.positive), ...Object.values(aesthetics).map((a) => a.positive), ...Object.values(cabinets).map((c) => c.trim())]) {
+  assert(!modeB.includes(t), 'task-restyle.md 不应拼入材质/场景/视角/环境风格/柜类正文');
+  assert(!modeC.includes(t), 'reuse-scene.md 不应拼入材质/场景/视角/环境风格/柜类正文');
 }
+assert(!modeB.includes(tasks[DEFAULT_TASK].trim()), 'task-restyle.md 不应拼入模式A任务片段');
+assert(!modeC.includes(tasks[DEFAULT_TASK].trim()), 'reuse-scene.md 不应拼入模式A任务片段');
 
 console.log('构建校验：通过（key 完整 · 无残留占位符 · 共用段落逐字一致 · 无手工尺寸槽位 · 场景/视角/环境风格负向提示词汇总位置正确）\n');
 console.log('字符数（骨架 / 材质片段 / 默认模式A不含柜类）');
@@ -465,9 +501,9 @@ for (const { key: styleKey } of STYLES) {
   const modeA = [tasks[DEFAULT_TASK], skeleton.replace(SLOT, styles[styleKey]).trim(), scenes[DEFAULT_SCENE].positive.trim(), views[DEFAULT_VIEW].positive.trim(), aesthetics[DEFAULT_AESTHETIC].positive.trim(), `${NEG_LABEL}${scenes[DEFAULT_SCENE].negative.trim()} ${views[DEFAULT_VIEW].negative.trim()} ${aesthetics[DEFAULT_AESTHETIC].negative.trim()}`].join('\n\n');
   console.log(styleKey.padEnd(16), String(skeleton.length).padStart(6), String(styles[styleKey].length).padStart(6), String(modeA.length).padStart(6));
 }
-console.log(`\n任务片段: 任务A ${tasks['new-scene'].length} 字符 · 任务B ${tasks.rescene.length} 字符 · 模式C ${modeC.length} 字符`);
+console.log(`\n任务片段: 任务A ${tasks['new-scene'].length} 字符 · 模式B（同款洗图）${modeB.length} 字符 · 模式C ${modeC.length} 字符`);
 console.log(`场景 ${SCENES.length} 个（${SCENES.map((s) => s.key).join('/')}）· 视角 ${VIEWS.length} 个（${VIEWS.map((v) => v.key).join('/')}）· 环境风格 ${AESTHETICS.length} 个（${AESTHETICS.map((a) => a.key).join('/')}）· 色系适配 ${COLOR_ADAPTERS.length} 个 · 柜类 ${CABINETS.length} 个`);
-console.log(`全组合虚拟校验: ${comboCount} 种（任务 ${TASKS.length} × 材质 ${STYLES.length} × 场景 ${SCENES.length} × 视角 ${VIEWS.length} × 环境风格 ${AESTHETICS.length} × 色系 ${adapterKeys.length} × 柜类 ${CABINETS.length}），正文长度 ${minLen}–${maxLen} 字符`);
-console.log(`默认基线: ${composedCount} 份（任务 ${TASKS.length} × 材质 ${STYLES.length} × 柜类 ${CABINETS.length} + 模式C 1 份，自动场景/自动视角/不指定风格/不叠加色系适配）`);
+console.log(`全组合虚拟校验: ${comboCount} 种（模式A任务 ${TASKS.length} × 材质 ${STYLES.length} × 场景 ${SCENES.length} × 视角 ${VIEWS.length} × 环境风格 ${AESTHETICS.length} × 色系 ${adapterKeys.length} × 柜类 ${CABINETS.length}），正文长度 ${minLen}–${maxLen} 字符`);
+console.log(`默认基线: ${composedCount} 份（模式A 任务 ${TASKS.length} × 材质 ${STYLES.length} × 柜类 ${CABINETS.length} + 同款洗图 1 份 + 模式C 1 份，自动场景/自动视角/不指定风格/不叠加色系适配）`);
 console.log(`成品目录: ${outDir}`);
 console.log(`组合目录: ${composedDir}`);

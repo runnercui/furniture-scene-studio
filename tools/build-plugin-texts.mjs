@@ -1,4 +1,4 @@
-// 把任务片段、骨架、模式C提示词、4 材质片段、场景片段、视角片段、环境风格片段、色系适配与柜类片段内联进插件 index.html 的标记块。
+// 把模式A任务片段、同款洗图（模式B）、模式C提示词、骨架、4 材质片段、场景片段、视角片段、环境风格片段、色系适配与柜类片段内联进插件 index.html 的标记块。
 // 目的：app-bridge 节点运行时纯查表拼装，不读文件、不走网络、不调用模型。
 // 同目录相对路径脚本在 opaque origin iframe 里未经实测，所以直接内联，最稳。
 // 用法：node tools/build-plugin-texts.mjs（须先跑 tools/build-prompts.mjs，校验依赖同一套正文）
@@ -42,8 +42,8 @@ if (SKELETON.split(SLOT).length !== 2) throw new Error(`skeleton.md 里 ${SLOT} 
 
 const TASKS = {
   'new-scene': payload('task-new-scene.md'),
-  rescene: payload('task-rescene.md'),
 };
+const RESTYLE = payload('task-restyle.md');
 const REPLACE_PRODUCT = payload('reuse-scene.md');
 
 const MATERIALS = {
@@ -105,8 +105,16 @@ const requireProp = (name) => {
   if (!props[name]) throw new Error(`canvas.nodes.json 缺少参数 ${name}`);
   return props[name];
 };
-if (!sameKeys(Object.keys(TASKS), requireProp('task-mode').enum.filter((v) => v !== 'replace-product'))) {
-  throw new Error('TASKS 与 manifest task-mode 枚举不一致');
+if (!sameKeys(Object.keys(TASKS), requireProp('task-mode').enum.filter((v) => v !== 'restyle' && v !== 'replace-product'))) {
+  throw new Error('TASKS 与 manifest task-mode 枚举（除 restyle/replace-product 外）不一致');
+}
+for (const selfContained of ['restyle', 'replace-product']) {
+  if (!requireProp('task-mode').enum.includes(selfContained)) {
+    throw new Error(`manifest task-mode 枚举缺少自包含模式 ${selfContained}`);
+  }
+}
+if (requireProp('task-mode').enum.includes('rescene')) {
+  throw new Error('manifest task-mode 枚举不应再包含已移除的旧模式 B key rescene');
 }
 if (!sameKeys(Object.keys(MATERIALS), requireProp('material-style').enum)) {
   throw new Error('MATERIALS 与 manifest material-style 枚举不一致');
@@ -136,7 +144,7 @@ for (const name of ['task-mode', 'cabinet-type', 'material-style', 'view-mode', 
 }
 
 // 用 JSON 序列化保证 JS 字符串字面量安全（换行、引号、反斜杠都转义）。
-const values = { TASKS, REPLACE_PRODUCT, SKELETON, MATERIALS, COLOR_ADAPTERS, VIEWS, SCENES, AESTHETICS, CABINETS };
+const values = { TASKS, RESTYLE, REPLACE_PRODUCT, SKELETON, MATERIALS, COLOR_ADAPTERS, VIEWS, SCENES, AESTHETICS, CABINETS };
 const bundle = [
   START,
   ...Object.entries(values).map(([name, value]) => `const ${name} = ${JSON.stringify(value)};`),
@@ -162,8 +170,8 @@ for (const [name, value] of Object.entries(values)) {
 writeFileSync(htmlPath, next, 'utf8');
 
 const chars = (obj) => Object.values(obj).reduce((a, b) => a + (typeof b === 'string' ? b.length : b.positive.length + b.negative.length), 0);
-const total = chars(TASKS) + REPLACE_PRODUCT.length + SKELETON.length + chars(MATERIALS) + chars(COLOR_ADAPTERS) + chars(VIEWS) + chars(SCENES) + chars(AESTHETICS) + chars(CABINETS);
+const total = chars(TASKS) + RESTYLE.length + REPLACE_PRODUCT.length + SKELETON.length + chars(MATERIALS) + chars(COLOR_ADAPTERS) + chars(VIEWS) + chars(SCENES) + chars(AESTHETICS) + chars(CABINETS);
 console.log(`内联完成: ${htmlPath}`);
-console.log(`  骨架 ${SKELETON.length} + 模式A ${TASKS['new-scene'].length} + 模式B ${TASKS.rescene.length} + 模式C ${REPLACE_PRODUCT.length}`);
+console.log(`  骨架 ${SKELETON.length} + 模式A ${TASKS['new-scene'].length} + 模式B（同款洗图）${RESTYLE.length} + 模式C ${REPLACE_PRODUCT.length}`);
 console.log(`  + ${Object.keys(MATERIALS).length} 材质 ${chars(MATERIALS)} + ${Object.keys(COLOR_ADAPTERS).length} 色系适配 ${chars(COLOR_ADAPTERS)} + ${Object.keys(VIEWS).length} 视角 ${chars(VIEWS)} + ${Object.keys(SCENES).length} 场景 ${chars(SCENES)} + ${Object.keys(AESTHETICS).length} 环境风格 ${chars(AESTHETICS)} + ${Object.keys(CABINETS).length} 柜类 ${chars(CABINETS)} = ${total} 字符`);
 console.log('  重跑本脚本是幂等的：只替换标记块之间的内容。');
