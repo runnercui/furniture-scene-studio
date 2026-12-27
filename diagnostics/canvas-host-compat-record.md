@@ -1284,3 +1284,45 @@ option A nor option B is required.
   whitelist, but that route is only used when the plugin calls it).
 - Whether the hidden bridge iframe works under `file://` packaging versus the API-served
   `/api/market/developer-apps/dev-<id>/files/...` URL (only the latter is used by 0.6.2).
+
+## 9. Local host patch — plugin prompt output height (2026-12-27)
+
+Plugin packages cannot carry host CSS; the canvas host caps `.active-plugin-output` at
+`max-height:110px` inside the scrollable `.active-plugin-node` column. To make the
+Furniture Scene Composer prompt box fill the remaining node card height down to the
+footer, the local DX OS **canvas developer app** was patched — not the shell
+`runtime-*/dist/index.html`, which is a different page.
+
+- Active canvas entry (`data/developer-apps/index.json`, id `canvas`):
+  `data/developer-apps/.versions/canvas/1.1.4+10899-b8a2ec15/source/index.html`
+  (served at runtime as `/api/developer-runtime/<token>/index.html`; CSS is scoped
+  `data-v-ea0332a0`)
+- Backup: `local-assets/dxos-host-patches/canvas-1.1.4+10899-b8a2ec15-index.html.orig`
+  (gitignored)
+- Injected before `</head>` (scope-agnostic selector, so a rebuild with a new
+  `data-v-*` hash still matches):
+
+```html
+<style id="furniture-scene-composer-output-fill">
+  /* Local DX OS canvas patch: let the plugin node prompt output fill the card height. */
+  .active-plugin-node .active-plugin-output {
+    flex: 1 1 110px !important;
+    min-height: 110px !important;
+    max-height: none !important;
+  }
+</style>
+```
+
+- Verified: original canvas HTML preserved verbatim except the inserted style block;
+  `GET http://127.0.0.1:5275/api/developer-runtime/<token>/index.html` returns HTML
+  containing the style block with `Cache-Control: private, no-cache`. The earlier
+  speculative patch to `runtime-1.0.9-.../resources/app.asar.unpacked/dist/index.html`
+  was reverted from its backup because canvas does not load that file.
+- Scope and caveats: applies to **all** active plugin nodes (the DOM exposes no
+  plugin-id attribute), lives outside Git and outside the plugin zip, is reset when the
+  canvas app is re-imported/updated, and requires restarting DX OS or reloading the
+  canvas to take effect. Visual confirmation in the running canvas is still pending.
+- 0.5.8 (view prompt left/right clarification and forced front view) does not change
+  this host CSS patch; the patch remains local-only and is still pending visual
+  confirmation after restarting DX OS. 0.5.9 (entry-scene / front-view priority fix)
+  and 0.6.0 (multi-product set generation) also do not change this host CSS patch.

@@ -1,4 +1,4 @@
-// 0.5.6：组装 prompts/ 下的任务片段、通用骨架、材质表现片段、场景片段、视角片段、环境风格片段、可选环境色系适配与柜类片段，产出：
+// 0.6.0：组装 prompts/ 下的任务片段、通用骨架、材质表现片段、场景片段、视角片段、环境风格片段、可选环境色系适配与柜类片段，产出：
 //   1. prompts/out/{material}.txt                                模式A（新场景生成）· 材质成品（默认自动场景 + 自动视角 + 不指定风格）
 //   2. prompts/out/composed/new-scene__{material}__{cabinet}.txt 模式A 默认组合（自动场景/自动视角/不指定风格/不叠加适配）
 //   3. prompts/out/composed/restyle.txt                          模式B（同款洗图，单图自包含）
@@ -31,6 +31,10 @@ const MODE_B_FILE = 'task-restyle.md';
 // 模式 C：自包含双图提示词，不拼骨架/材质/场景/视角/环境风格/色系适配/柜类
 const MODE_C_FILE = 'reuse-scene.md';
 
+// 0.6.0 成套生成（模式 S，第四种任务模式）：任务片段 + 成套规则 + 成套视角，柜类按件拼入
+const SET_TASK_FILE = 'task-set-scene.md';
+const SET_RULES_FILE = 'set-rules.md';
+
 // 材质表现（色系）片段：与任务正交
 const STYLES = [
   { key: 'bright-white', file: 'style-bright-white.md' },
@@ -58,6 +62,14 @@ const VIEWS = [
   { key: 'front', file: 'view-front.md' },
   { key: 'front-left', file: 'view-front-left.md' },
   { key: 'front-right', file: 'view-front-right.md' },
+];
+
+// 成套视角片段（0.6.0）：模式 S 使用，多产品同框统一机位；自带负向提示词行
+const SET_VIEWS = [
+  { key: 'auto', file: 'view-auto-set.md' },
+  { key: 'front', file: 'view-front-set.md' },
+  { key: 'front-left', file: 'view-front-left-set.md' },
+  { key: 'front-right', file: 'view-front-right-set.md' },
 ];
 
 // 环境风格片段（0.5.0）：形式语言、色域边界与落地绿植，模式 A 使用；自带负向提示词行
@@ -93,7 +105,24 @@ const CABINETS = [
   { key: 'coffee-table', file: 'cabinet-coffee-table.md' },
 ];
 
+// 0.6.0 成套生成：主产品与配套一/二的角色与中文名（配置顺序；配套槽位排除隔厅柜）
+const CABINET_NAMES = {
+  'shoe-cabinet': '鞋柜',
+  'side-cabinet': '边柜/玄关柜',
+  'dining-sideboard': '餐边柜',
+  'chest-of-drawers': '斗柜',
+  vanity: '妆台',
+  'divider-cabinet': '隔厅柜',
+  'entry-cabinet': '门厅柜',
+  'side-table': '边几',
+  'coat-rack': '衣帽架',
+  'tv-console': '电视柜',
+  'coffee-table': '茶几',
+};
+const COMPANION_TYPE_KEYS = CABINETS.map((c) => c.key).filter((k) => k !== 'divider-cabinet');
+
 const DIVIDER_KEY = 'divider-cabinet';
+const SET_TASK_KEY = 'set-scene';
 const DEFAULT_TASK = 'new-scene';
 const DEFAULT_STYLE = 'bright-white';
 const DEFAULT_VIEW = 'auto';
@@ -136,12 +165,14 @@ const uniqueKeys = (list, label) => {
 uniqueKeys(TASKS, '任务片段');
 uniqueKeys(STYLES, '材质片段');
 uniqueKeys(VIEWS, '视角片段');
+uniqueKeys(SET_VIEWS, '成套视角片段');
 uniqueKeys(SCENES, '场景片段');
 uniqueKeys(AESTHETICS, '环境风格片段');
 uniqueKeys(COLOR_ADAPTERS, '环境色系适配片段');
 uniqueKeys(CABINETS, '柜类片段');
 assert(STYLES.length === 4, `材质片段应为 4 个，实际 ${STYLES.length}`);
 assert(VIEWS.length === 4, `视角片段应为 4 个，实际 ${VIEWS.length}`);
+assert(SET_VIEWS.length === 4, `成套视角片段应为 4 个，实际 ${SET_VIEWS.length}`);
 assert(SCENES.length === 9, `场景片段应为 9 个，实际 ${SCENES.length}`);
 assert(AESTHETICS.length === 7, `环境风格片段应为 7 个（自动 + 6 风格），实际 ${AESTHETICS.length}`);
 assert(COLOR_ADAPTERS.length === 3, `环境色系适配片段应为 3 个，实际 ${COLOR_ADAPTERS.length}`);
@@ -158,10 +189,15 @@ const styles = Object.fromEntries(STYLES.map(({ key, file }) => [key, payload(fi
 const colorAdapters = Object.fromEntries(COLOR_ADAPTERS.map(({ key, file }) => [key, payload(file)]));
 const cabinets = Object.fromEntries(CABINETS.map(({ key, file }) => [key, payload(file)]));
 const views = Object.fromEntries(VIEWS.map(({ key, file }) => [key, splitNegative(payload(file), `view:${key}`)]));
+const setViews = Object.fromEntries(SET_VIEWS.map(({ key, file }) => [key, splitNegative(payload(file), `view-set:${key}`)]));
 const scenes = Object.fromEntries(SCENES.map(({ key, file }) => [key, splitNegative(payload(file), `scene:${key}`)]));
 const aesthetics = Object.fromEntries(AESTHETICS.map(({ key, file }) => [key, splitNegative(payload(file), `aesthetic:${key}`)]));
 const modeB = payload(MODE_B_FILE);
 const modeC = payload(MODE_C_FILE);
+const setTask = payload(SET_TASK_FILE);
+const setRules = splitNegative(payload(SET_RULES_FILE), 'set-rules');
+assert(Object.keys(CABINET_NAMES).length === CABINETS.length && CABINETS.every((c) => typeof CABINET_NAMES[c.key] === 'string' && CABINET_NAMES[c.key].length > 0), 'CABINET_NAMES 必须覆盖全部柜类 key');
+assert(COMPANION_TYPE_KEYS.length === 10 && !COMPANION_TYPE_KEYS.includes(DIVIDER_KEY), '成套配套类型应为 10 个且不含隔厅柜');
 
 // 1) 任何片段正文都不允许残留未替换占位符（骨架里的 SLOT 除外，它由组装逻辑替换）
 for (const [label, text] of [
@@ -170,15 +206,20 @@ for (const [label, text] of [
   ...Object.entries(colorAdapters).map(([k, v]) => [`colorAdapter:${k}`, v]),
   ...Object.entries(cabinets).map(([k, v]) => [`cabinet:${k}`, v]),
   ...Object.entries(views).map(([k, v]) => [`view:${k}`, `${v.positive}\n${v.negative}`]),
+  ...Object.entries(setViews).map(([k, v]) => [`view-set:${k}`, `${v.positive}\n${v.negative}`]),
   ...Object.entries(scenes).map(([k, v]) => [`scene:${k}`, `${v.positive}\n${v.negative}`]),
   ...Object.entries(aesthetics).map(([k, v]) => [`aesthetic:${k}`, `${v.positive}\n${v.negative}`]),
   [`modeB:${MODE_B_FILE}`, modeB],
   [`modeC:${MODE_C_FILE}`, modeC],
+  [`setTask:${SET_TASK_FILE}`, setTask],
+  [`setRules:${SET_RULES_FILE}`, `${setRules.positive}\n${setRules.negative}`],
 ]) {
   assert(!/[【】]/.test(text), `${label} 正文残留了 【】 占位符或未替换标记`);
 }
 assert(!skeleton.replace(SLOT, '').match(/[【】]/), 'skeleton.md 除风格插入位置外仍有 【】 标记');
 for (const [key, v] of Object.entries(views)) assert(v.negative.length > 0, `view:${key} 缺少负向提示词`);
+for (const [key, v] of Object.entries(setViews)) assert(v.negative.length > 0, `view-set:${key} 缺少负向提示词`);
+assert(setRules.negative.length > 0, 'set-rules 缺少负向提示词');
 for (const [key, v] of Object.entries(scenes)) assert(v.negative.length > 0, `scene:${key} 缺少负向提示词`);
 for (const [key, v] of Object.entries(aesthetics)) assert(v.negative.length > 0, `aesthetic:${key} 缺少负向提示词`);
 // 其余片段不得夹带「负向提示词：」，避免绕过末尾汇总
@@ -191,8 +232,10 @@ for (const [label, text] of [
   ['skeleton', skeleton.replace(SLOT, '')],
   ['modeB', modeB],
   ['modeC', modeC],
+  ['setTask', setTask],
+  ['setRules', setRules.positive],
 ]) {
-  assert(!text.includes(NEG_LABEL), `${label} 不应包含「${NEG_LABEL}」（负向提示词只允许放在视角/场景/环境风格片段，由构建统一汇总到末尾）`);
+  assert(!text.includes(NEG_LABEL), `${label} 不应包含「${NEG_LABEL}」（负向提示词只允许放在视角/场景/环境风格/成套规则片段，由构建统一汇总到末尾）`);
 }
 
 // 2) 跨文件共用段落：只能有一种写法
@@ -220,7 +263,7 @@ assert(!modeC.includes('镜头与空间比例：'), 'reuse-scene.md 不得包含
 assert(!payload('rotate-to-front.md').includes('镜头与空间比例：'), 'rotate-to-front.md 不得包含「镜头与空间比例：」段');
 
 // 3) 默认流程（模式A）不得再出现必须手工填写的尺寸槽位文案
-for (const [label, text] of [...Object.entries(tasks), ['modeB', modeB], ['modeC', modeC]]) {
+for (const [label, text] of [...Object.entries(tasks), ['modeB', modeB], ['modeC', modeC], ['setTask', setTask]]) {
   assert(!/实际宽度|实际高度|宽度倍数|高度倍数/.test(text), `${label} 仍含手工尺寸/倍率槽位文案`);
 }
 
@@ -359,6 +402,76 @@ assert(modeB.includes('丰富多样') && modeB.includes('不要雷同'), `${MODE
 assert(modeB.includes('饱和度不要太高') && !modeB.includes('色相明确') && !modeB.includes('一到两处低饱和彩色点缀'), `${MODE_B_FILE} 饱和度要求应为「不要太高」而非硬性点缀色要求`);
 assert(!modeB.includes('同一产品换场景') && !/rescene/.test(modeB), `${MODE_B_FILE} 不应残留旧模式 B 语义`);
 
+// 4g) 0.5.8 视角片段：左右一律以观者面向产品正面时的画面左右定义；正视角强制覆盖参考图角度
+assert(views['front'].positive.includes('无论产品参考图原本是什么角度') && views['front'].positive.includes('左右两块侧板都完全不露出') && views['front'].positive.includes('不得沿用参考图的斜侧角度'), 'view:front 缺少强制转正面/不沿用参考图角度的约束');
+assert(views['front'].negative.includes('不要沿用参考图原有的 3/4 或侧前方角度'), 'view:front 负向缺少沿用参考图角度的排除');
+assert(views['front-left'].positive.includes('观者面向产品正面时的左前方') && views['front-left'].positive.includes('位于画面左边的那块左侧板') && views['front-left'].positive.includes('画面右侧的侧板不露出'), 'view:front-left 缺少观者/画面左右定义');
+assert(views['front-left'].positive.includes('无论产品参考图原本是什么角度') && views['front-left'].positive.includes('只改变观察角度与可见面'), 'view:front-left 缺少按机位重新呈现同一件产品的约束');
+assert(views['front-left'].negative.includes('不要从观者右手边拍摄') && views['front-left'].negative.includes('不要露出右侧板'), 'view:front-left 负向缺少观者侧与右侧板排除');
+assert(views['front-right'].positive.includes('观者面向产品正面时的右前方') && views['front-right'].positive.includes('位于画面右边的那块右侧板') && views['front-right'].positive.includes('画面左侧的侧板不露出'), 'view:front-right 缺少观者/画面左右定义');
+assert(views['front-right'].positive.includes('无论产品参考图原本是什么角度') && views['front-right'].positive.includes('只改变观察角度与可见面'), 'view:front-right 缺少按机位重新呈现同一件产品的约束');
+assert(views['front-right'].negative.includes('不要从观者左手边拍摄') && views['front-right'].negative.includes('不要露出左侧板'), 'view:front-right 负向缺少观者侧与左侧板排除');
+assert(views['auto'].positive.includes('按产品参考图原本的朝向与可见面呈现产品'), 'view:auto 应保持跟随参考图朝向');
+
+// 4h) 0.5.9 视角优先与入户场景冲突修正：固定视角声明优先于参考图角度与场景位置描述；入户场景不再埋斜侧/侧墙暗示
+for (const key of ['front', 'front-left', 'front-right']) {
+  assert(views[key].positive.includes('本条机位优先级最高'), `view:${key} 缺少视角优先级声明`);
+  assert(views[key].positive.includes('并不要求沿用参考图的拍摄角度或透视'), `view:${key} 缺少产品保真不等于沿用参考图角度的说明`);
+  assert(views[key].positive.includes('只限定相对摆放位置'), `view:${key} 缺少场景位置描述让位声明`);
+}
+assert(scenes['entry'].positive.includes('门厅主墙前') && !scenes['entry'].positive.includes('玄关侧墙前'), 'scene:entry 不应允许产品摆在玄关侧墙前');
+assert(!scenes['entry'].positive.includes('画面左侧或侧后方可露出'), 'scene:entry 不应保留画面左侧或侧后方的斜侧机位暗示');
+assert(scenes['entry'].positive.includes('共用同一正面透视') && scenes['entry'].positive.includes('不得把入户门安排在垂直于产品后墙的侧墙上'), 'scene:entry 缺少正视角下入户门与产品共用正面透视的约束');
+assert(views['front-left'].positive.includes('不得改变本条机位的左右方向') && views['front-right'].positive.includes('不得改变本条机位的左右方向'), 'view:front-left/right 缺少场景/风格描述不得改动左右方向的声明');
+
+// 4i) 0.6.0 成套生成（多产品参考图）：图序角色、分件身份、统一透视、组合体渲染图、成套视角与电视柜组合形态
+assert(setTask.includes('图1 为主产品') && setTask.includes('图2 为配套一') && setTask.includes('图3 为配套二'), 'task:set-scene 缺少图序角色约定');
+assert(setTask.includes('同一张参考图内若本身画有多件固定组合或成套柜体') && setTask.includes('整组视为该槽位的一件产品'), 'task:set-scene 缺少固定组合图视为一件产品的规则');
+assert(setTask.includes('每张参考图只决定其对应那一件产品的外观'), 'task:set-scene 缺少每图只管对应产品身份的来源约定');
+for (const [label, text] of [['task-new-scene', tasks[DEFAULT_TASK]], ['task-set-scene', setTask]]) {
+  assert(text.includes('干净的产品棚拍或渲染图（中性底、无房间背景与道具、整组完整无遮挡、各件视角统一）'), `${label} 缺少固定组合体参考图的干净棚拍/渲染要求`);
+  assert(text.includes('茶几、边几等需要独立摆放的家具不并入组合图'), `${label} 缺少需独立摆放家具另占槽位的规则`);
+}
+assert(tasks[DEFAULT_TASK].includes('整组视为同一件产品') && tasks[DEFAULT_TASK].includes('高柜—矮柜—高柜组合'), 'task:new-scene 缺少组合体参考图视为一件产品的规则');
+assert(setRules.positive.includes('固定组合体参考图') && setRules.positive.includes('整组视为该槽位的一件产品'), 'set-rules 缺少固定组合体按单槽位整组保留的规则');
+assert(setRules.positive.includes('干净的产品棚拍或渲染图（中性底、无房间背景与道具、整组完整无遮挡、各件视角统一）') && setRules.positive.includes('茶几、边几等需要独立摆放的家具不并入组合图'), 'set-rules 缺少组合体棚拍图要求与独立家具另占槽位');
+assert(setRules.negative.includes('不要把固定组合参考图中的高柜削低、拆散、合并成单一矮柜或简化') && setRules.negative.includes('不要把带室内背景的成图或拼贴图当产品参考图拼进画面'), 'set-rules 负向缺少组合体防拆散/防背景拼贴排除');
+assert(setRules.positive.includes('同属「产品」本体') && setRules.positive.includes('通指本组成套产品'), 'set-rules 缺少多产品「产品」口径重定义');
+assert(setRules.positive.includes('只以它自己的参考图为准') && setRules.positive.includes('不得互相串色、串木纹、串材质、串部件'), 'set-rules 缺少分件身份独立锁定与防串色');
+assert(setRules.positive.includes('同一柜类出现多件时') && setRules.positive.includes('不合并成一件、不复制成同款'), 'set-rules 缺少同类多件（四斗柜+五斗柜）不合并/不复制约束');
+assert(setRules.positive.includes('主产品是整套的视觉锚点') && setRules.positive.includes('五到七成') && setRules.positive.includes('整套合计约占画面六到八成'), 'set-rules 缺少主产品 5–7 成 / 整组 6–8 成占比约束');
+assert(setRules.positive.includes('每件产品按其自身柜类条款的落位习惯放置'), 'set-rules 缺少按各件柜类条款落位约束');
+assert(setRules.positive.includes('共用同一台相机、同一消失方向、同一主光方向与色温'), 'set-rules 缺少统一相机/光线/透视约束');
+assert(setRules.positive.includes('不把本次列明的配套产品视为违规的') && setRules.positive.includes('包括单纯背景墙场景在内') && setRules.positive.includes('不再新增任何名单外的家具、同类柜体或陈设'), 'set-rules 缺少对场景单产品限制的适配与新增家具限制');
+assert(setRules.negative.includes('不要遗漏本次成套中的任何一件产品') && setRules.negative.includes('不要只画出主产品或只画出配套产品'), 'set-rules 负向缺少遗漏/单件排除');
+assert(setRules.negative.includes('不要在不同产品之间串色、串木纹'), 'set-rules 负向缺少串色串木纹排除');
+assert(setRules.negative.includes('不要让每件产品各自一套透视'), 'set-rules 负向缺少各自透视排除');
+
+const setViewKeys = ['auto', 'front', 'front-left', 'front-right'];
+assert(JSON.stringify(Object.keys(setViews)) === JSON.stringify(setViewKeys), 'setViews 的 key 顺序/集合应与 VIEWS 一致');
+assert(setViews['auto'].positive.includes('以图1主产品参考图的拍摄角度、朝向与可见面作为整套产品与全图的统一机位锚点'), 'view-set:auto 缺少以图1主机位为锚点的约束');
+assert(setViews['auto'].positive.includes('配套产品按这一主机位') && setViews['auto'].positive.includes('不另起一套透视'), 'view-set:auto 缺少配套产品按主机位统一透视约束');
+assert(setViews['auto'].positive.includes('不强行把主产品转到正面'), 'view-set:auto 不应强制转正面');
+for (const key of setViewKeys) {
+  assert(setViews[key].positive.includes('整套') && setViews[key].positive.includes('不遗漏') === false, `view-set:${key} 缺少整套口径`);
+  assert(!setViews[key].positive.includes('只看到产品正面这一个立面'), `view-set:${key} 不应残留单产品正立面口径`);
+}
+assert(setViews['front'].positive.includes('图1主产品只呈现正面立面') && setViews['front'].positive.includes('极窄的内侧边') && setViews['front'].positive.includes('不得成为展示面'), 'view-set:front 缺少主产品不露侧板/配套仅极窄内侧边的物理透视约束');
+assert(setViews['front'].positive.includes('无论各张参考图原本是什么角度'), 'view-set:front 缺少覆盖参考图角度的约束');
+assert(setViews['front'].positive.includes('本条机位优先级最高'), 'view-set:front 缺少机位优先级声明');
+assert(setViews['front'].negative.includes('不要遗漏任一产品') && setViews['front'].negative.includes('不要产品之间互相遮挡正面或关键结构'), 'view-set:front 负向缺少防遗漏/防互遮');
+for (const key of ['front-left', 'front-right']) {
+  assert(setViews[key].positive.includes('本条机位优先级最高'), `view-set:${key} 缺少机位优先级声明`);
+  assert(setViews[key].positive.includes('相机高度取图1主产品高度中部附近'), `view-set:${key} 缺少成套相机高度基准`);
+  assert(setViews[key].positive.includes('不得其中某件露出左侧板而另一件露出右侧板') || setViews[key].positive.includes('不得其中某件露出右侧板而另一件露出左侧板'), `view-set:${key} 缺少整套可见侧板一致的约束`);
+}
+assert(setViews['front-left'].positive.includes('观者面向图1主产品正面时的画面左右为准') && setViews['front-left'].positive.includes('位于画面左边的那块左侧板'), 'view-set:front-left 缺少观者/画面左右定义');
+assert(setViews['front-left'].negative.includes('不要有的产品露左侧板而有的露右侧板'), 'view-set:front-left 负向缺少侧板方向一致排除');
+assert(setViews['front-right'].positive.includes('位于画面右边的那块右侧板') && setViews['front-right'].negative.includes('不要有的产品露右侧板而有的露左侧板'), 'view-set:front-right 左右未镜像');
+assert(cabinets['tv-console'].includes('高低组合（高柜—矮电视柜—高柜）') && cabinets['tv-console'].includes('不削低或移除高柜'), 'cabinet:tv-console 缺少高低组合按参考图保留的规则');
+assert(cabinets['tv-console'].includes('不把悬空款改成落地款或反之') && cabinets['tv-console'].includes('高柜之间的中段矮柜上方'), 'cabinet:tv-console 缺少支撑方式/居中电视组合规则');
+assert(!cabinets['tv-console'].includes('电视柜通常为低矮横向体量'), 'cabinet:tv-console 不应再用固定低矮单品口径压组合式电视柜');
+
 // ---------- 组装 ----------
 const dividerCabinet = cabinets[DIVIDER_KEY];
 function compose({ task = DEFAULT_TASK, style = DEFAULT_STYLE, scene = DEFAULT_SCENE, view = DEFAULT_VIEW, aesthetic = DEFAULT_AESTHETIC, adapter = DEFAULT_ADAPTER, cabinet }) {
@@ -376,6 +489,54 @@ function compose({ task = DEFAULT_TASK, style = DEFAULT_STYLE, scene = DEFAULT_S
   return parts.join('\n\n').trim();
 }
 
+// 0.6.0 成套生成拼装：任务 → 骨架(材质) → 成套规则 → 场景 → 成套视角 → 环境风格 → 可选色系适配 → 分件柜类(按图序锁定) → 负向汇总(场景+成套视角+环境风格+成套规则)
+function setRoles(main, companion1, companion2 = 'none') {
+  assert(main !== DIVIDER_KEY, '隔厅柜不支持成套生成');
+  assert(companion1 !== 'none' && COMPANION_TYPE_KEYS.includes(companion1), `配套一无效: ${companion1}`);
+  assert(companion2 === 'none' || COMPANION_TYPE_KEYS.includes(companion2), `配套二无效: ${companion2}`);
+  const roles = [
+    { index: 1, role: '主产品', type: main },
+    { index: 2, role: '配套一', type: companion1 },
+  ];
+  if (companion2 !== 'none') roles.push({ index: 3, role: '配套二', type: companion2 });
+  return roles;
+}
+function setRoleList(roles) {
+  return `本次成套清单：${roles.map((r) => `图${r.index} ${r.role}：${CABINET_NAMES[r.type]}`).join('；')}。`;
+}
+function setCabinetSections(roles) {
+  const groups = [];
+  for (const r of roles) {
+    let g = groups.find((x) => x.type === r.type);
+    if (!g) { g = { type: r.type, roles: [] }; groups.push(g); }
+    g.roles.push(r);
+  }
+  return groups.map((g) => {
+    const name = CABINET_NAMES[g.type];
+    const labels = g.roles.map((r) => `图${r.index} ${r.role}`).join('、');
+    const header = g.roles.length > 1
+      ? `【${labels}：${name}｜以下条款分别适用于这些产品，各件独立锁定：不合并成一件、不把一件的尺寸/抽数/木纹复制给另一件】`
+      : `【${labels}：${name}｜以下条款中的「产品」只指 ${labels}（${name}）】`;
+    return `${header}\n${cabinets[g.type].trim()}`;
+  });
+}
+function composeSet({ style = DEFAULT_STYLE, scene = DEFAULT_SCENE, view = DEFAULT_VIEW, aesthetic = DEFAULT_AESTHETIC, adapter = DEFAULT_ADAPTER, main, companion1, companion2 = 'none' }) {
+  const roles = setRoles(main, companion1, companion2);
+  const parts = [
+    `${setTask.trim()}\n\n${setRoleList(roles)}`,
+    skeleton.replace(SLOT, styles[style]).trim(),
+    setRules.positive.trim(),
+    scenes[scene].positive.trim(),
+    setViews[view].positive.trim(),
+    aesthetics[aesthetic].positive.trim(),
+  ];
+  if (adapter !== 'none') parts.push(colorAdapters[adapter].trim());
+  parts.push(...setCabinetSections(roles));
+  const negs = [scenes[scene].negative.trim(), setViews[view].negative.trim(), aesthetics[aesthetic].negative.trim(), setRules.negative.trim()];
+  parts.push(`${NEG_LABEL}${negs.join(' ')}`);
+  return parts.join('\n\n').trim();
+}
+
 mkdirSync(outDir, { recursive: true });
 mkdirSync(composedDir, { recursive: true });
 // 0.5.6 移除旧模式 B（rescene 组合 22 份）；新同款洗图为单图自包含，不再按材质×柜类展开
@@ -388,6 +549,12 @@ for (const { key } of VIEWS) {
   const v = views[key];
   writeFileSync(join(outDir, `view-${key}.txt`), `${v.positive}\n\n${NEG_LABEL}${v.negative}\n`, 'utf8');
 }
+for (const { key } of SET_VIEWS) {
+  const v = setViews[key];
+  writeFileSync(join(outDir, `view-${key}-set.txt`), `${v.positive}\n\n${NEG_LABEL}${v.negative}\n`, 'utf8');
+}
+writeFileSync(join(outDir, 'set-rules.txt'), `${setRules.positive}\n\n${NEG_LABEL}${setRules.negative}\n`, 'utf8');
+writeFileSync(join(outDir, 'task-set-scene.txt'), `${setTask}\n`, 'utf8');
 for (const { key } of SCENES) {
   const s = scenes[key];
   writeFileSync(join(outDir, `scene-${key}.txt`), `${s.positive}\n\n${NEG_LABEL}${s.negative}\n`, 'utf8');
@@ -492,8 +659,80 @@ for (const t of [...Object.values(styles), ...Object.values(views).map((v) => v.
 }
 assert(!modeB.includes(tasks[DEFAULT_TASK].trim()), 'task-restyle.md 不应拼入模式A任务片段');
 assert(!modeC.includes(tasks[DEFAULT_TASK].trim()), 'reuse-scene.md 不应拼入模式A任务片段');
+assert(!modeB.includes(setTask.trim()) && !modeC.includes(setTask.trim()), '模式B/C 不应拼入成套生成任务片段');
+for (const t of [setTask, setRules.positive, ...Object.values(setViews).map((v) => v.positive), ...Object.values(setViews).map((v) => v.negative)]) {
+  assert(!modeB.includes(t) && !modeC.includes(t), '模式B/C 不应拼入成套规则/成套视角正文');
+}
 
-console.log('构建校验：通过（key 完整 · 无残留占位符 · 共用段落逐字一致 · 无手工尺寸槽位 · 场景/视角/环境风格负向提示词汇总位置正确）\n');
+// 5b) 0.6.0 成套生成校验：角色槽位全枚举（10 主 × 10 配套一 × 11 配套二含无 = 1100）+ 代表性组合全量网格全文拼装
+const roleAll = [];
+for (const { key: main } of CABINETS) {
+  for (const c1 of COMPANION_TYPE_KEYS) {
+    for (const c2 of ['none', ...COMPANION_TYPE_KEYS]) {
+      if (main === DIVIDER_KEY) continue;
+      const roles = setRoles(main, c1, c2);
+      assert(roles.length === (c2 === 'none' ? 2 : 3), '成套角色数量错误');
+      assert(roles[0].role === '主产品' && roles[1].role === '配套一' && (roles.length === 2 || roles[2].role === '配套二'), '成套角色顺序错误');
+      const sections = setCabinetSections(roles).join('\n\n');
+      for (const r of roles) assert(sections.includes(`图${r.index} ${r.role}`), `成套分件角色头缺失: ${main}/${c1}/${c2}/${r.role}`);
+      const distinct = [...new Set(roles.map((r) => r.type))];
+      for (const t of distinct) assert(sections.includes(cabinets[t].trim()), `成套柜类片段缺失: ${main}/${c1}/${c2}/${t}`);
+      for (const t of distinct) assert(sections.split(cabinets[t].trim()).length - 1 === 1, `同类型多件片段应只出现一次: ${main}/${c1}/${c2}/${t}`);
+      assert((sections.match(/【/g) || []).length === distinct.length && (sections.match(/】/g) || []).length === distinct.length, '成套分件头数量应与去重后柜类数一致');
+      roleAll.push([main, c1, c2]);
+    }
+  }
+}
+assert(roleAll.length === 10 * 10 * 11, `成套角色槽位组合数 ${roleAll.length} != 1100`);
+
+const sampleSets = [
+  { main: 'tv-console', c1: 'coffee-table', c2: 'none' },
+  { main: 'chest-of-drawers', c1: 'chest-of-drawers', c2: 'none' }, // 同柜类两件（如四斗柜+五斗柜）
+  { main: 'entry-cabinet', c1: 'shoe-cabinet', c2: 'coat-rack' }, // 三件套
+  { main: 'vanity', c1: 'coat-rack', c2: 'none' },
+  { main: 'dining-sideboard', c1: 'chest-of-drawers', c2: 'side-table' },
+];
+let setFullCount = 0;
+let setMinLen = Infinity;
+let setMaxLen = 0;
+const adapterKeysAll = ['none', ...Object.keys(colorAdapters)];
+for (const s of sampleSets) {
+  for (const { key: styleKey } of STYLES) {
+    for (const { key: sceneKey } of SCENES) {
+      for (const viewKey of setViewKeys) {
+        for (const aestheticKey of aestheticKeys) {
+          for (const adapterKey of adapterKeysAll) {
+            const prompt = composeSet({ style: styleKey, scene: sceneKey, view: viewKey, aesthetic: aestheticKey, adapter: adapterKey, main: s.main, companion1: s.c1, companion2: s.c2 });
+            setFullCount += 1;
+            setMinLen = Math.min(setMinLen, prompt.length);
+            setMaxLen = Math.max(setMaxLen, prompt.length);
+            const idxTask = prompt.indexOf(setTask.trim());
+            const idxSkel = prompt.indexOf(skeleton.replace(SLOT, styles[styleKey]).trim());
+            const idxRules = prompt.indexOf(setRules.positive.trim());
+            const idxScene = prompt.indexOf(scenes[sceneKey].positive.trim());
+            const idxView = prompt.indexOf(setViews[viewKey].positive.trim());
+            const idxAes = prompt.indexOf(aesthetics[aestheticKey].positive.trim());
+            const idxCab = prompt.indexOf('【图1 主产品');
+            assert(idxTask === 0 && idxTask < idxSkel && idxSkel < idxRules && idxRules < idxScene && idxScene < idxView && idxView < idxAes && idxAes < idxCab, `成套片段顺序错误: ${s.main}/${s.c1}/${s.c2}/${styleKey}/${sceneKey}/${viewKey}/${aestheticKey}/${adapterKey}`);
+            assert((prompt.split(NEG_LABEL).length - 1) === 1, `成套负向标签应只在末尾汇总一次: ${s.main}/${s.c1}/${s.c2}/${sceneKey}/${viewKey}`);
+            const tail = `${NEG_LABEL}${scenes[sceneKey].negative.trim()} ${setViews[viewKey].negative.trim()} ${aesthetics[aestheticKey].negative.trim()} ${setRules.negative.trim()}`;
+            assert(prompt.endsWith(tail), `成套负向汇总顺序/内容错误: ${s.main}/${s.c1}/${s.c2}/${sceneKey}/${viewKey}/${aestheticKey}`);
+            if (adapterKey === 'none') assert(!Object.values(colorAdapters).some((t) => prompt.includes(t.trim())), '成套不叠加适配时不应出现适配正文');
+            else assert(prompt.includes(colorAdapters[adapterKey].trim()), `成套色系适配缺失: ${adapterKey}`);
+            // 单件正文不得串入成套专用规则/视角（除任务A自身新增的组合体句外）
+            if (s.main === 'tv-console' && sceneKey === 'tv-wall' && viewKey === 'front' && styleKey === 'wood-two-tone' && aestheticKey === 'new-chinese' && adapterKey === 'none') {
+              assert(prompt.includes('本次成套清单：图1 主产品：电视柜；图2 配套一：茶几。'), '成套清单角色/品类错误');
+              assert(prompt.includes('高低组合（高柜—矮电视柜—高柜）'), '电视柜组合形态规则缺失');
+            }
+          }
+        }
+      }
+    }
+  }
+}
+assert(setFullCount === sampleSets.length * STYLES.length * SCENES.length * SET_VIEWS.length * AESTHETICS.length * adapterKeysAll.length, '成套代表性组合全文校验数量不符');
+
+console.log('构建校验：通过（key 完整 · 无残留占位符 · 共用段落逐字一致 · 无手工尺寸槽位 · 场景/视角/环境风格/成套规则负向提示词汇总位置正确）\n');
 console.log('字符数（骨架 / 材质片段 / 默认模式A不含柜类）');
 console.log('风格'.padEnd(16), '骨架'.padStart(6), '片段'.padStart(6), '合计'.padStart(6));
 console.log('-'.repeat(40));
@@ -501,9 +740,11 @@ for (const { key: styleKey } of STYLES) {
   const modeA = [tasks[DEFAULT_TASK], skeleton.replace(SLOT, styles[styleKey]).trim(), scenes[DEFAULT_SCENE].positive.trim(), views[DEFAULT_VIEW].positive.trim(), aesthetics[DEFAULT_AESTHETIC].positive.trim(), `${NEG_LABEL}${scenes[DEFAULT_SCENE].negative.trim()} ${views[DEFAULT_VIEW].negative.trim()} ${aesthetics[DEFAULT_AESTHETIC].negative.trim()}`].join('\n\n');
   console.log(styleKey.padEnd(16), String(skeleton.length).padStart(6), String(styles[styleKey].length).padStart(6), String(modeA.length).padStart(6));
 }
-console.log(`\n任务片段: 任务A ${tasks['new-scene'].length} 字符 · 模式B（同款洗图）${modeB.length} 字符 · 模式C ${modeC.length} 字符`);
-console.log(`场景 ${SCENES.length} 个（${SCENES.map((s) => s.key).join('/')}）· 视角 ${VIEWS.length} 个（${VIEWS.map((v) => v.key).join('/')}）· 环境风格 ${AESTHETICS.length} 个（${AESTHETICS.map((a) => a.key).join('/')}）· 色系适配 ${COLOR_ADAPTERS.length} 个 · 柜类 ${CABINETS.length} 个`);
-console.log(`全组合虚拟校验: ${comboCount} 种（模式A任务 ${TASKS.length} × 材质 ${STYLES.length} × 场景 ${SCENES.length} × 视角 ${VIEWS.length} × 环境风格 ${AESTHETICS.length} × 色系 ${adapterKeys.length} × 柜类 ${CABINETS.length}），正文长度 ${minLen}–${maxLen} 字符`);
-console.log(`默认基线: ${composedCount} 份（模式A 任务 ${TASKS.length} × 材质 ${STYLES.length} × 柜类 ${CABINETS.length} + 同款洗图 1 份 + 模式C 1 份，自动场景/自动视角/不指定风格/不叠加色系适配）`);
+console.log(`\n任务片段: 任务A ${tasks['new-scene'].length} 字符 · 成套生成 ${setTask.length} 字符 · 成套规则 ${setRules.positive.length + setRules.negative.length} 字符 · 模式B（同款洗图）${modeB.length} 字符 · 模式C ${modeC.length} 字符`);
+console.log(`场景 ${SCENES.length} 个（${SCENES.map((s) => s.key).join('/')}）· 视角 ${VIEWS.length} 个（${VIEWS.map((v) => v.key).join('/')}）· 成套视角 ${SET_VIEWS.length} 个 · 环境风格 ${AESTHETICS.length} 个（${AESTHETICS.map((a) => a.key).join('/')}）· 色系适配 ${COLOR_ADAPTERS.length} 个 · 柜类 ${CABINETS.length} 个`);
+console.log(`全组合虚拟校验（单件）: ${comboCount} 种（模式A任务 ${TASKS.length} × 材质 ${STYLES.length} × 场景 ${SCENES.length} × 视角 ${VIEWS.length} × 环境风格 ${AESTHETICS.length} × 色系 ${adapterKeys.length} × 柜类 ${CABINETS.length}），正文长度 ${minLen}–${maxLen} 字符`);
+const setComboSymbolic = COMPANION_TYPE_KEYS.length * COMPANION_TYPE_KEYS.length * (1 + COMPANION_TYPE_KEYS.length) * STYLES.length * SCENES.length * SET_VIEWS.length * AESTHETICS.length * adapterKeysAll.length;
+console.log(`成套组合校验: 角色槽位 ${roleAll.length} 种（主产品 ${COMPANION_TYPE_KEYS.length} × 配套一 ${COMPANION_TYPE_KEYS.length} × 配套二含无 ${1 + COMPANION_TYPE_KEYS.length}），全文抽样 ${setFullCount} 种（${sampleSets.length} 组角色 × 材质 ${STYLES.length} × 场景 ${SCENES.length} × 成套视角 ${SET_VIEWS.length} × 环境风格 ${AESTHETICS.length} × 色系 ${adapterKeysAll.length}），正文长度 ${setMinLen}–${setMaxLen} 字符；符号组合总量 ${setComboSymbolic} 种`);
+console.log(`默认基线: ${composedCount} 份（模式A 任务 ${TASKS.length} × 材质 ${STYLES.length} × 柜类 ${CABINETS.length} + 同款洗图 1 份 + 模式C 1 份，自动场景/自动视角/不指定风格/不叠加色系适配；成套生成不落全量成品，仅产出片段单份供核对）`);
 console.log(`成品目录: ${outDir}`);
 console.log(`组合目录: ${composedDir}`);

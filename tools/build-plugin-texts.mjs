@@ -42,9 +42,11 @@ if (SKELETON.split(SLOT).length !== 2) throw new Error(`skeleton.md 里 ${SLOT} 
 
 const TASKS = {
   'new-scene': payload('task-new-scene.md'),
+  'set-scene': payload('task-set-scene.md'),
 };
 const RESTYLE = payload('task-restyle.md');
 const REPLACE_PRODUCT = payload('reuse-scene.md');
+const SET_RULES = splitNegative(payload('set-rules.md'), 'set-rules');
 
 const MATERIALS = {
   'bright-white': payload('style-bright-white.md'),
@@ -62,6 +64,12 @@ const VIEWS = {
   front: splitNegative(payload('view-front.md'), 'view:front'),
   'front-left': splitNegative(payload('view-front-left.md'), 'view:front-left'),
   'front-right': splitNegative(payload('view-front-right.md'), 'view:front-right'),
+};
+const SET_VIEWS = {
+  auto: splitNegative(payload('view-auto-set.md'), 'view-set:auto'),
+  front: splitNegative(payload('view-front-set.md'), 'view-set:front'),
+  'front-left': splitNegative(payload('view-front-left-set.md'), 'view-set:front-left'),
+  'front-right': splitNegative(payload('view-front-right-set.md'), 'view-set:front-right'),
 };
 const SCENES = {
   auto: splitNegative(payload('scene-auto.md'), 'scene:auto'),
@@ -101,6 +109,30 @@ const CABINETS = {
 const MANIFEST = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const props = MANIFEST.nodes[0].parameters.properties;
 const sameKeys = (actual, declared) => actual.length === declared.length && declared.every((k) => actual.includes(k));
+// 成套生成的品类中文名以 manifest cabinet-type 的 enum/enumNames 为准
+const CABINET_NAMES = Object.fromEntries(
+  requirePropSafe('cabinet-type').enum.map((key, i) => [key, requirePropSafe('cabinet-type').enumNames[i]])
+);
+function requirePropSafe(name) {
+  if (!props[name]) throw new Error(`canvas.nodes.json 缺少参数 ${name}`);
+  return props[name];
+}
+if (!sameKeys(Object.keys(CABINET_NAMES), Object.keys(CABINETS))) {
+  throw new Error('CABINET_NAMES 与 CABINETS/manifest cabinet-type 不一致');
+}
+// 成套配套槽位（companion-1-type / companion-2-type）：无 + 除隔厅柜外 10 类
+const COMPANION_KEYS = ['none', ...Object.keys(CABINETS).filter((k) => k !== 'divider-cabinet')];
+const COMPANION_NAMES = ['无', ...COMPANION_KEYS.slice(1).map((k) => CABINET_NAMES[k])];
+for (const name of ['companion-1-type', 'companion-2-type']) {
+  const p = requirePropSafe(name);
+  if (JSON.stringify(p.enum) !== JSON.stringify(COMPANION_KEYS)) throw new Error(`manifest ${name} 的 enum 与配套槽位不一致`);
+  if (JSON.stringify(p.enumNames) !== JSON.stringify(COMPANION_NAMES)) throw new Error(`manifest ${name} 的 enumNames 与配套槽位不一致`);
+  if (p.default !== 'none') throw new Error(`manifest ${name} 的默认值应为 none`);
+}
+if (Object.keys(SET_VIEWS).length !== Object.keys(VIEWS).length || !Object.keys(VIEWS).every((k) => k in SET_VIEWS)) {
+  throw new Error('SET_VIEWS 与 VIEWS 的 key 集合不一致');
+}
+if (!SET_RULES.positive || !SET_RULES.negative) throw new Error('set-rules 缺少正文或负向提示词');
 const requireProp = (name) => {
   if (!props[name]) throw new Error(`canvas.nodes.json 缺少参数 ${name}`);
   return props[name];
@@ -135,7 +167,7 @@ if (!sameKeys(Object.keys(CABINETS), requireProp('cabinet-type').enum)) {
   throw new Error('CABINETS 与 manifest cabinet-type 枚举不一致');
 }
 // enum 与 enumNames 长度必须一致
-for (const name of ['task-mode', 'cabinet-type', 'material-style', 'view-mode', 'scene-space', 'aesthetic-style', 'color-adapter']) {
+for (const name of ['task-mode', 'cabinet-type', 'companion-1-type', 'companion-2-type', 'material-style', 'view-mode', 'scene-space', 'aesthetic-style', 'color-adapter']) {
   const p = requireProp(name);
   if (!Array.isArray(p.enum) || !Array.isArray(p.enumNames) || p.enum.length !== p.enumNames.length) {
     throw new Error(`manifest ${name} 的 enum 与 enumNames 长度不一致`);
@@ -144,7 +176,7 @@ for (const name of ['task-mode', 'cabinet-type', 'material-style', 'view-mode', 
 }
 
 // 用 JSON 序列化保证 JS 字符串字面量安全（换行、引号、反斜杠都转义）。
-const values = { TASKS, RESTYLE, REPLACE_PRODUCT, SKELETON, MATERIALS, COLOR_ADAPTERS, VIEWS, SCENES, AESTHETICS, CABINETS };
+const values = { TASKS, RESTYLE, REPLACE_PRODUCT, SET_RULES, SKELETON, MATERIALS, COLOR_ADAPTERS, VIEWS, SET_VIEWS, SCENES, AESTHETICS, CABINETS, CABINET_NAMES };
 const bundle = [
   START,
   ...Object.entries(values).map(([name, value]) => `const ${name} = ${JSON.stringify(value)};`),
@@ -170,8 +202,8 @@ for (const [name, value] of Object.entries(values)) {
 writeFileSync(htmlPath, next, 'utf8');
 
 const chars = (obj) => Object.values(obj).reduce((a, b) => a + (typeof b === 'string' ? b.length : b.positive.length + b.negative.length), 0);
-const total = chars(TASKS) + RESTYLE.length + REPLACE_PRODUCT.length + SKELETON.length + chars(MATERIALS) + chars(COLOR_ADAPTERS) + chars(VIEWS) + chars(SCENES) + chars(AESTHETICS) + chars(CABINETS);
+const total = chars(TASKS) + RESTYLE.length + REPLACE_PRODUCT.length + chars(SET_RULES) + SKELETON.length + chars(MATERIALS) + chars(COLOR_ADAPTERS) + chars(VIEWS) + chars(SET_VIEWS) + chars(SCENES) + chars(AESTHETICS) + chars(CABINETS);
 console.log(`内联完成: ${htmlPath}`);
-console.log(`  骨架 ${SKELETON.length} + 模式A ${TASKS['new-scene'].length} + 模式B（同款洗图）${RESTYLE.length} + 模式C ${REPLACE_PRODUCT.length}`);
-console.log(`  + ${Object.keys(MATERIALS).length} 材质 ${chars(MATERIALS)} + ${Object.keys(COLOR_ADAPTERS).length} 色系适配 ${chars(COLOR_ADAPTERS)} + ${Object.keys(VIEWS).length} 视角 ${chars(VIEWS)} + ${Object.keys(SCENES).length} 场景 ${chars(SCENES)} + ${Object.keys(AESTHETICS).length} 环境风格 ${chars(AESTHETICS)} + ${Object.keys(CABINETS).length} 柜类 ${chars(CABINETS)} = ${total} 字符`);
+console.log(`  骨架 ${SKELETON.length} + 模式A ${TASKS['new-scene'].length} + 成套生成 ${TASKS['set-scene'].length} + 成套规则 ${chars(SET_RULES)} + 模式B（同款洗图）${RESTYLE.length} + 模式C ${REPLACE_PRODUCT.length}`);
+console.log(`  + ${Object.keys(MATERIALS).length} 材质 ${chars(MATERIALS)} + ${Object.keys(COLOR_ADAPTERS).length} 色系适配 ${chars(COLOR_ADAPTERS)} + ${Object.keys(VIEWS).length} 视角 ${chars(VIEWS)} + ${Object.keys(SET_VIEWS).length} 成套视角 ${chars(SET_VIEWS)} + ${Object.keys(SCENES).length} 场景 ${chars(SCENES)} + ${Object.keys(AESTHETICS).length} 环境风格 ${chars(AESTHETICS)} + ${Object.keys(CABINETS).length} 柜类 ${chars(CABINETS)} = ${total} 字符`);
 console.log('  重跑本脚本是幂等的：只替换标记块之间的内容。');
